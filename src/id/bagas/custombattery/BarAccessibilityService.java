@@ -60,12 +60,14 @@ public class BarAccessibilityService extends AccessibilityService {
     private boolean fullscreenNow = false;
     private boolean gameNow = false;
     private boolean shadeOpenNow = false;
+    private boolean shadeWasOpen = false;
     private boolean landscapeNow = false;
     private long islandExpandFirstAt = 0;
     private String lastPackage = "";
     /** Paket aplikasi terdepan terakhir yang diketahui (event jendela). */
     private String foregroundPackage = "";
     private final Map<String, Boolean> gameCache = new HashMap<String, Boolean>();
+    private String gameBasis = "";
     private static BarAccessibilityService instance;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ConnectivityManager.NetworkCallback netCallback;
@@ -427,6 +429,18 @@ public class BarAccessibilityService extends AccessibilityService {
       try {
         if (wm == null || barView == null) return;
         boolean shouldShow = Prefs.barEnabled(this) && !hiddenByContext && !isLocked();
+        // Panel notifikasi baru terbuka: angkat ulang bar (lepas +
+        // pasang lagi) supaya jendelanya paling atas di lapisannya,
+        // sesudah jendela panel sistem muncul. Catatan jujur: panel
+        // notifikasi sistem berada di lapisan jendela di ATAS overlay
+        // aksesibilitas di sebagian HP, jadi di HP seperti itu bar
+        // bawaan tetap bisa menutupi bar Stickery walau sudah
+        // diangkat ulang; tidak ada API resmi untuk menembusnya.
+        if (shadeOpenNow && !shadeWasOpen && attached && shouldShow) {
+            try { wm.removeView(barView); } catch (Exception ignored) { }
+            attached = false;
+        }
+        shadeWasOpen = shadeOpenNow;
         if (shouldShow && !attached) {
             try {
                 params.height = barHeightPx();
@@ -454,11 +468,11 @@ public class BarAccessibilityService extends AccessibilityService {
         String islandDiag;
         boolean islandShow = islandOn && !isLocked() && !shadeOpenNow
                 && !landscapeNow;
-        if (!islandOn) islandDiag = "mati (toggle Dynamic island off)";
-        else if (isLocked()) islandDiag = "tersembunyi (lock screen)";
+        if (!islandOn) islandDiag = "mati (sakelar Dynamic island mati)";
+        else if (isLocked()) islandDiag = "tersembunyi (layar terkunci)";
         else if (shadeOpenNow)
             islandDiag = "tersembunyi (panel notifikasi terbuka)";
-        else if (landscapeNow) islandDiag = "tersembunyi (landscape)";
+        else if (landscapeNow) islandDiag = "tersembunyi (mode mendatar)";
         else islandDiag = "aktif (karakter + persen di kamera depan)";
         try { Prefs.saveDiagIsland(this, islandDiag); }
         catch (Throwable ignored) { }
@@ -524,17 +538,17 @@ public class BarAccessibilityService extends AccessibilityService {
                 && !(Prefs.petHideTyping(this) && keyboardOpenNow)
                 && !(Prefs.petHideGame(this) && gameNow)
                 && !(Prefs.petHideFullscreen(this) && fullscreenNow);
-        if (!on) diag = "mati (toggle Screen Pet off)";
+        if (!on) diag = "mati (sakelar Screen Pet mati)";
         else if (!modeOk) diag = mode == 1
                 ? "tersembunyi (bukan layar utama)"
                 : "tersembunyi (aplikasi tidak dipilih)";
-        else if (isLocked()) diag = "tersembunyi (lock screen)";
+        else if (isLocked()) diag = "tersembunyi (layar terkunci)";
         else if (Prefs.petHideTyping(this) && keyboardOpenNow)
             diag = "tersembunyi (lagi ngetik)";
         else if (Prefs.petHideGame(this) && gameNow)
             diag = "tersembunyi (game)";
         else if (Prefs.petHideFullscreen(this) && fullscreenNow)
-            diag = "tersembunyi (fullscreen)";
+            diag = "tersembunyi (layar penuh)";
         else diag = "aktif (" + (petView != null ? petView.stateLabel() : "jalan") + ")";
         try { Prefs.saveDiagPet(this, diag); } catch (Throwable ignored) { }
         if (show && !petAttached) {
@@ -600,15 +614,21 @@ public class BarAccessibilityService extends AccessibilityService {
             if (!noise && (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                     || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED
                     || type == AccessibilityEvent.TYPE_VIEW_FOCUSED
-                    || type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
+                    || type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                    || type == AccessibilityEvent.TYPE_VIEW_CLICKED
+                    || type == AccessibilityEvent.TYPE_VIEW_SELECTED
+                    || type == AccessibilityEvent.TYPE_VIEW_SCROLLED)) {
                 foregroundPackage = pkg;
             }
         }
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
-            // debounce 300ms: tunggu daftar jendela stabil, anti kedip
+            // Cek langsung supaya bar muncul secepat panel notifikasi
+            // ditarik, lalu cek ulang 250ms kemudian saat animasi
+            // panel selesai (bar diangkat ulang di atasnya).
             handler.removeCallbacks(contextCheck);
-            handler.postDelayed(contextCheck, 300);
+            handler.post(contextCheck);
+            handler.postDelayed(contextCheck, 250);
         }
       } catch (Throwable ignored) { }
     }
@@ -685,7 +705,15 @@ public class BarAccessibilityService extends AccessibilityService {
                                 && bounds.height() <= barHeightPx() * 2) {
                             statusBarPresent = true;
                         }
-                        if (bounds.top <= 2 && bounds.height() > screenH * 0.4f)
+                        CharSequence wt = win.getTitle();
+                        String title = wt == null ? ""
+                                : wt.toString().toLowerCase(java.util.Locale.US);
+                        boolean shadeTitle = title.contains("notification")
+                                || title.contains("shade")
+                                || title.contains("panel");
+                        if (bounds.top <= 2 && (bounds.height() > screenH * 0.4f
+                                || (shadeTitle
+                                    && bounds.height() > barHeightPx() * 1.5f)))
                             shadeOpen = true;
                     } else if (win.getType()
                             == AccessibilityWindowInfo.TYPE_APPLICATION) {
@@ -702,21 +730,18 @@ public class BarAccessibilityService extends AccessibilityService {
                         && appBounds.height() >= screenH * 0.90f
                         && appBounds.width() >= screenW * 0.95f;
 
-                if (Prefs.autoHide(BarAccessibilityService.this) && shadeOpen) {
-                    hide = true; reason = "sembunyi (panel notifikasi)";
-                }
                 if (!ownOrLauncher && Prefs.autoHideLandscape(
                         BarAccessibilityService.this) && landscape) {
-                    hide = true; reason = "sembunyi (landscape)";
+                    hide = true; reason = "sembunyi (mode mendatar)";
                 }
                 if (!ownOrLauncher && Prefs.autoHideFullscreen(
                         BarAccessibilityService.this)
                         && appFullscreen && !statusBarPresent) {
-                    hide = true; reason = "sembunyi (fullscreen)";
+                    hide = true; reason = "sembunyi (layar penuh)";
                 }
                 if (!ownOrLauncher && Prefs.autoHideGame(
                         BarAccessibilityService.this) && isGame(fg)) {
-                    hide = true; reason = "sembunyi (game)";
+                    hide = true; reason = "sembunyi (game" + (gameBasis.length()>0 ? ": "+gameBasis : "") + ")";
                 }
                 fsNow = appFullscreen && !statusBarPresent;
                 gmNow = !ownOrLauncher && isGame(fg);
@@ -724,8 +749,23 @@ public class BarAccessibilityService extends AccessibilityService {
                         BarAccessibilityService.this).contains(fg)) {
                     hide = true; reason = "sembunyi (daftar pilihan)";
                 }
+                // Panel notifikasi terbuka: bar Stickery HARUS tampil
+                // menggantikan bar bawaan, di aplikasi apa pun termasuk
+                // game/layar penuh/daftar pilihan. Ini mengalahkan semua
+                // aturan sembunyi di atas (lock screen tetap sembunyi,
+                // dicek terpisah di updateVisibility).
+                if (shadeOpen && Prefs.showInShade(
+                        BarAccessibilityService.this)) {
+                    hide = false;
+                    reason = "tampil (panel notifikasi)";
+                } else if (shadeOpen) {
+                    hide = true;
+                    reason = "sembunyi (panel notifikasi)";
+                }
                 if (!hide && ownOrLauncher)
                     reason = "tampil (launcher/aplikasi sendiri)";
+                else if (!hide && fg.length() > 0)
+                    reason = "tampil (bukan game terdeteksi)";
             } catch (Exception ignored) {
                 hide = false;
                 reason = "tampil (cek gagal)";
@@ -780,18 +820,101 @@ public class BarAccessibilityService extends AccessibilityService {
         super.onDestroy();
     }
 
-    /** Kategori game dari manifest aplikasi (API 26+); tidak diketahui
-     *  atau kategori kosong = bukan game, daftar manual jadi fallback. */
+    /** Deteksi game berlapis. CATEGORY_GAME saja TIDAK cukup: banyak
+     *  game (termasuk game portrait) tidak mengisi android:appCategory
+     *  di manifest-nya, kategori Play Store tidak sama dengan itu.
+     *  Lapisan: kategori/FLAG_IS_GAME, metadata engine, library native
+     *  engine game (Unity/Unreal/Cocos/Godot) di folder native/APK,
+     *  lalu heuristik nama paket. Tanpa nama game tertentu di kode. */
     private boolean isGame(String pkg) {
         Boolean cached = gameCache.get(pkg);
         if (cached != null) return cached.booleanValue();
         boolean game = false;
+        String basis = "";
         try {
-            ApplicationInfo info = getPackageManager().getApplicationInfo(pkg, 0);
-            game = info.category == ApplicationInfo.CATEGORY_GAME;
-        } catch (Exception ignored) { }
+            ApplicationInfo info = getPackageManager()
+                    .getApplicationInfo(pkg,
+                            android.content.pm.PackageManager.GET_META_DATA);
+            if (info.category == ApplicationInfo.CATEGORY_GAME
+                    || (info.flags & ApplicationInfo.FLAG_IS_GAME) != 0) {
+                game = true; basis = "kategori game";
+            }
+            if (!game && info.metaData != null) {
+                for (String k : info.metaData.keySet()) {
+                    String lk = k.toLowerCase(java.util.Locale.US);
+                    if (lk.contains("unity") || lk.contains("gms.games")
+                            || lk.contains("games")) {
+                        game = true; basis = "metadata engine"; break;
+                    }
+                }
+            }
+            if (!game) {
+                String lib = nativeGameLib(info);
+                if (lib.length() > 0) { game = true; basis = lib; }
+            }
+        } catch (Exception e) {
+            // Paket tidak terlihat (visibilitas Android 11+) / error:
+            // JANGAN cache false selamanya, coba lagi cek berikutnya.
+            // Heuristik nama paket tetap jalan di bawah.
+            if (packageLooksGame(pkg)) { gameBasis = "nama aplikasi"; return true; }
+            return false;
+        }
+        if (!game && packageLooksGame(pkg)) {
+            game = true; basis = "nama aplikasi";
+        }
+        gameBasis = basis;
         gameCache.put(pkg, Boolean.valueOf(game));
         return game;
+    }
+
+    private boolean packageLooksGame(String pkg) {
+        String p = pkg.toLowerCase(java.util.Locale.US);
+        return p.contains(".game") || p.contains("games.")
+                || p.contains("tcg") || p.contains(".rpg")
+                || p.contains("moba") || p.contains(".unity");
+    }
+
+    /** Library native khas engine game, dari folder native terpasang
+     *  atau daftar isi APK (split APK: sourceDir + splitSourceDirs). */
+    private String nativeGameLib(ApplicationInfo info) {
+        String[] markers = {"libunity", "libil2cpp", "libue4",
+                "libcocos", "libgodot", "libgame"};
+        try {
+            if (info.nativeLibraryDir != null) {
+                java.io.File[] files =
+                        new java.io.File(info.nativeLibraryDir).listFiles();
+                if (files != null) for (java.io.File f : files) {
+                    String n = f.getName().toLowerCase(java.util.Locale.US);
+                    for (String m : markers)
+                        if (n.startsWith(m)) return "mesin game";
+                }
+            }
+        } catch (Exception ignored) { }
+        java.util.List<String> apks = new java.util.ArrayList<String>();
+        if (info.sourceDir != null) apks.add(info.sourceDir);
+        if (info.splitSourceDirs != null)
+            for (String d : info.splitSourceDirs) apks.add(d);
+        for (String apk : apks) {
+            java.util.zip.ZipFile zf = null;
+            try {
+                zf = new java.util.zip.ZipFile(apk);
+                java.util.Enumeration<? extends java.util.zip.ZipEntry> en =
+                        zf.entries();
+                int scanned = 0;
+                while (en.hasMoreElements() && scanned++ < 4000) {
+                    String n = en.nextElement().getName()
+                            .toLowerCase(java.util.Locale.US);
+                    if (!n.startsWith("lib/")) continue;
+                    for (String m : markers)
+                        if (n.contains("/" + m))
+                            return "mesin game";
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (zf != null) try { zf.close(); } catch (Exception ignored) { }
+            }
+        }
+        return "";
     }
 
     /** Gambar ulang bar (dipanggil listener notifikasi saat ikon berubah). */

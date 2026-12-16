@@ -68,7 +68,7 @@ import java.util.HashSet;
 /**
  * Custom Battery v2.8 — UI "toko stiker" (opsi 1 pilihan Bagas).
  * Hierarki tegas: navigasi bawah = MENU UTAMA (Beranda, Karakter, Tema,
- * Atur); chip kategori = sub-menu filter di dalam Beranda/Karakter;
+ * Atur, Bantuan); chip kategori = sub-menu filter di dalam Beranda/Karakter;
  * slider kalibrasi hanya di Atur, opasitas hanya di Tema. Tidak ada lagi
  * semua kontrol ditumpuk di satu layar.
  */
@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
         Color.parseColor("#F1E9FA"), Color.parseColor("#FDEEE7"),
     };
 
-    private static final String[] DESTINATIONS = {"Beranda", "Karakter", "Tema", "Atur"};
+    private static final String[] DESTINATIONS = {"Beranda", "Karakter", "Tema", "Atur", "Bantuan"};
 
     private final List<View> pages = new ArrayList<View>();
     private final List<NavItem> navItems = new ArrayList<NavItem>();
@@ -146,6 +146,8 @@ public class MainActivity extends Activity {
             new HashMap<String, java.util.List<SeekBar>>();
     private final Map<String, Integer> sliderMins = new HashMap<String, Integer>();
 
+    private String tr(String s) { return I18n.t(this, s); }
+
     private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
@@ -161,10 +163,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null)
+            activePage = Math.max(0, Math.min(5, savedInstanceState.getInt("activePage", 0)));
         CrashLog.install(this);
         if (Prefs.isCustom(this) && !Stickers.fileFor(this, Prefs.customId(this)).exists()) {
             Prefs.saveSelection(this, "builtin:chibi_cat");
-            Toast.makeText(this, "Stiker tidak ditemukan, kembali ke Kucing Oren",
+            Toast.makeText(this, tr("Stiker tidak ditemukan, kembali ke Kucing Oren"),
                     Toast.LENGTH_LONG).show();
         }
         setContentView(buildScreen());
@@ -180,6 +184,11 @@ public class MainActivity extends Activity {
         registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         lastBattery = Battery.current(this);
         refreshAll();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("activePage", activePage);
     }
 
     @Override protected void onResume() {
@@ -210,6 +219,7 @@ public class MainActivity extends Activity {
         pages.add(buildKarakter());
         pages.add(buildTema());
         pages.add(buildAtur());
+        pages.add(buildBantuan());
         pages.add(buildPet()); // halaman Pet (bukan nav utama)
         for (int i = 0; i < pages.size(); i++) {
             pages.get(i).setVisibility(i == activePage ? View.VISIBLE : View.GONE);
@@ -276,7 +286,7 @@ public class MainActivity extends Activity {
             setPadding(dp(4), dp(4), dp(4), dp(4));
             setMinimumHeight(dp(60));
             iconWrap = new FrameLayout(c);
-            iconWrap.setPadding(dp(18), dp(4), dp(18), dp(4));
+            iconWrap.setPadding(dp(13), dp(4), dp(13), dp(4));
             icon = new NavIcon(c, kind);
             iconWrap.addView(icon, new FrameLayout.LayoutParams(dp(26), dp(26)));
             addView(iconWrap, new LinearLayout.LayoutParams(
@@ -297,7 +307,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Ikon menu: rumah, paw, palet, gir — bentuk sederhana, dua warna. */
+    /** Ikon menu: rumah, paw, palet, gir, bantuan — bentuk sederhana, dua warna. */
     private class NavIcon extends View {
         private final int kind;
         private boolean active;
@@ -338,7 +348,7 @@ public class MainActivity extends Activity {
                 canvas.drawCircle(w * 0.62f, h * 0.32f, w * 0.09f, p);
                 canvas.drawCircle(w * 0.68f, h * 0.60f, w * 0.09f, p);
                 canvas.drawCircle(w * 0.40f, h * 0.66f, w * 0.09f, p);
-            } else { // gir
+            } else if (kind == 3) { // gir
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(w * 0.11f);
                 canvas.drawCircle(w * 0.5f, h * 0.5f, w * 0.20f, p);
@@ -349,6 +359,17 @@ public class MainActivity extends Activity {
                     float cy = h * 0.5f + (float) Math.sin(a) * h * 0.38f;
                     canvas.drawCircle(cx, cy, w * 0.085f, p);
                 }
+            } else { // bantuan: lingkaran + tanda tanya
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(w * 0.09f);
+                canvas.drawCircle(w * 0.5f, h * 0.5f, w * 0.40f, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setTypeface(Fonts.bold(getContext()));
+                p.setTextSize(h * 0.52f);
+                p.setTextAlign(Paint.Align.CENTER);
+                Paint.FontMetrics fm = p.getFontMetrics();
+                canvas.drawText("?", w * 0.5f,
+                        h * 0.5f - (fm.ascent + fm.descent) / 2f, p);
             }
         }
     }
@@ -390,8 +411,35 @@ public class MainActivity extends Activity {
         titles.addView(subtitle);
         head.addView(titles, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        // Ikon bahasa (globe + ID/EN) di samping ikon cari
+        LinearLayout langBtn = new LinearLayout(this);
+        langBtn.setOrientation(LinearLayout.HORIZONTAL);
+        langBtn.setGravity(Gravity.CENTER);
+        langBtn.setPadding(dp(8), 0, dp(10), 0);
+        langBtn.setBackground(ripple(gradient(Color.WHITE,
+                Color.parseColor("#FFF1DE"), 22)));
+        langBtn.setElevation(dp(3));
+        langBtn.addView(new CircleIconView(this, 2),
+                new LinearLayout.LayoutParams(dp(26), dp(26)));
+        TextView langCode = label(
+                "en".equals(Prefs.language(this)) ? "EN" : "ID",
+                13, INK, true);
+        langCode.setPadding(dp(2), 0, 0, 0);
+        langBtn.addView(langCode);
+        langBtn.setContentDescription(tr("Ganti bahasa"));
+        pressable(langBtn);
+        langBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hapticTap(v);
+                showLanguageDialog();
+            }
+        });
+        LinearLayout.LayoutParams langLp =
+                new LinearLayout.LayoutParams(dp(66), dp(44));
+        langLp.rightMargin = dp(8);
+        head.addView(langBtn, langLp);
         CircleIconView searchBtn = new CircleIconView(this, 0);
-        searchBtn.setContentDescription("Cari stiker");
+        searchBtn.setContentDescription(tr("Cari stiker"));
         pressable(searchBtn);
         searchBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -400,16 +448,16 @@ public class MainActivity extends Activity {
                 if (searchField != null) searchField.requestFocus();
             }
         });
-        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(dp(50), dp(50));
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(dp(44), dp(44));
         sbLp.rightMargin = dp(8);
         head.addView(searchBtn, sbLp);
         CircleIconView bellBtn = new CircleIconView(this, 1);
-        bellBtn.setContentDescription("Bantuan dan pengaturan");
+        bellBtn.setContentDescription(tr("Bantuan dan pengaturan"));
         pressable(bellBtn);
         bellBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { hapticTap(v); showPage(3); }
         });
-        head.addView(bellBtn, new LinearLayout.LayoutParams(dp(50), dp(50)));
+        head.addView(bellBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
         col.addView(head);
 
         // Kartu pratinjau live: panel hitam besar seperti referensi
@@ -450,7 +498,7 @@ public class MainActivity extends Activity {
         masterSwitch.setChecked(Prefs.barEnabled(this));
         masterSwitch.setMinHeight(dp(48));
         masterSwitch.setTypeface(Fonts.medium(this));
-        masterSwitch.setContentDescription("Tampilkan bar custom");
+        masterSwitch.setContentDescription(tr("Tampilkan bar custom"));
         masterSwitch.setOnCheckedChangeListener(masterListener());
         footRow.addView(masterSwitch);
         previewCard.addView(footRow);
@@ -479,7 +527,7 @@ public class MainActivity extends Activity {
         petEntry.addView(peRow);
         pressable(petEntry);
         petEntry.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { hapticTap(v); showPage(4); }
+            @Override public void onClick(View v) { hapticTap(v); showPage(5); }
         });
         col.addView(petEntry);
 
@@ -548,7 +596,7 @@ public class MainActivity extends Activity {
             syncSwitches();
         }
         refreshAll();
-        Toast.makeText(this, "Stiker diterapkan", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, tr("Stiker diterapkan"), Toast.LENGTH_SHORT).show();
     }
 
     // ============================================================ Screen Pet
@@ -649,12 +697,12 @@ public class MainActivity extends Activity {
                 @Override public boolean onLongClick(View v) {
                     hapticConfirm(v);
                     new AlertDialog.Builder(MainActivity.this)
-                            .setTitle("Hapus pet ini?")
-                            .setMessage("Gambar pet dari galerimu dihapus "
+                            .setTitle(tr("Hapus pet ini?"))
+                            .setMessage(tr("Gambar pet dari galerimu dihapus "
                                     + "dari aplikasi. File aslinya di "
-                                    + "galeri tidak ikut terhapus.")
-                            .setNegativeButton("Batal", null)
-                            .setPositiveButton("Hapus",
+                                    + "galeri tidak ikut terhapus."))
+                            .setNegativeButton(tr("Batal"), null)
+                            .setPositiveButton(tr("Hapus"),
                                     new DialogInterface.OnClickListener() {
                                 @Override public void onClick(
                                         DialogInterface d, int w) {
@@ -667,7 +715,7 @@ public class MainActivity extends Activity {
                                     buildPetGrid();
                                     refreshAll();
                                     Toast.makeText(MainActivity.this,
-                                            "Pet dihapus",
+                                            tr("Pet dihapus"),
                                             Toast.LENGTH_SHORT).show();
                                 }
                             }).show();
@@ -692,7 +740,7 @@ public class MainActivity extends Activity {
         TextView back = label("\u2039  ", 23, PRIMARY, true);
         back.setMinHeight(dp(48));
         back.setGravity(Gravity.CENTER_VERTICAL);
-        back.setContentDescription("Kembali ke Beranda");
+        back.setContentDescription(tr("Kembali ke Beranda"));
         back.setPadding(dp(14), 0, dp(14), 0);
         back.setBackground(ripple(gradient(
                 Color.parseColor("#EAF6EE"), PRIMARY_TINT, 24)));
@@ -740,18 +788,9 @@ public class MainActivity extends Activity {
         col.addView(infoDropdown("Tips gambar pet terbaik", new String[]{
                 "PNG transparan hasilnya paling bagus dan bersih.",
                 "Latar putih atau terang polos paling mudah dibuang "
-                        + "otomatis.",
-                "Latar ramai atau berwarna mirip subjek: hasil potongnya "
-                        + "terbatas, bisa ada sisa latar.",
+                        + "otomatis; latar ramai hasil potongnya terbatas.",
                 "Pilih gambar seluruh badan supaya pet terlihat utuh "
-                        + "saat jalan dan manjat.",
-                "Foto tidak dicerminkan, jadi wajah dan teks di gambar "
-                        + "tidak terbalik.",
-                "Gambar hanya tersimpan di HP ini, tidak dikirim ke "
-                        + "mana pun.",
-                "Gunakan gambar yang kamu punya haknya; soal hak cipta "
-                        + "gambar pilihanmu adalah tanggung jawabmu.",
-                "Tekan lama Petku untuk menghapusnya dari aplikasi."
+                        + "saat jalan dan manjat."
         }));
         petGrid = new GridLayout(this);
         petGrid.setColumnCount(2);
@@ -846,7 +885,7 @@ public class MainActivity extends Activity {
                         Prefs.savePetHideGame(MainActivity.this, c);
                     }
                 }));
-        behCard.addView(switchRow("Sembunyi saat fullscreen",
+        behCard.addView(switchRow("Sembunyi saat layar penuh",
                 Prefs.petHideFullscreen(this),
                 new CompoundButton.OnCheckedChangeListener() {
                     @Override public void onCheckedChanged(CompoundButton b, boolean c) {
@@ -882,18 +921,14 @@ public class MainActivity extends Activity {
                 "Latar putih atau terang polos dibuang otomatis; "
                         + "latar ramai hasil potongnya terbatas.",
                 "Pilih gambar subjek utuh supaya menyatu bagus dengan "
-                        + "baterai di bar.",
-                "Gambar hanya tersimpan di HP ini, tidak dikirim ke "
-                        + "mana pun.",
-                "Gunakan gambar yang kamu punya haknya; soal hak cipta "
-                        + "gambar pilihanmu adalah tanggung jawabmu."
+                        + "baterai di bar."
         });
         importTips.setLayoutParams(kiTipLp);
         col.addView(importTips);
 
         EditText search = new EditText(this);
         searchField = search;
-        search.setHint("Cari nama stiker");
+        search.setHint(tr("Cari nama stiker"));
         search.setSingleLine(true);
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         search.setTextColor(INK);
@@ -958,7 +993,7 @@ public class MainActivity extends Activity {
         previewCard.addView(themePreviewBar, barLp);
         col.addView(previewCard);
 
-        col.addView(sectionTitle("Preset gaya"));
+        col.addView(sectionTitle("Gaya siap pakai"));
         TextView presetNote = label("Sekali ketuk langsung jadi. "
                 + "Sesudahnya tetap bisa diubah manual di bawah dan di Atur.",
                 12, MUTED, false);
@@ -977,7 +1012,7 @@ public class MainActivity extends Activity {
                     }
                 }));
         TextView moveNote = label("Mati = ikon di bar diam total, "
-                + "tidak goyang/kedip/lompat. Preset tidak mengubah pilihan ini.",
+                + "tidak goyang/kedip/lompat. Gaya siap pakai tidak mengubah pilihan ini.",
                 12, MUTED, false);
         moveNote.setPadding(0, dp(2), 0, dp(2));
         moveCard.addView(moveNote);
@@ -999,7 +1034,7 @@ public class MainActivity extends Activity {
         LinearLayout opacityCard = card();
         opacityCard.addView(slider("Opasitas latar (%)", "barOpacity", 55, 100,
                 Prefs.barOpacity(this)));
-        TextView note = label("Default 100% (solid). Makin rendah makin tembus "
+        TextView note = label("Bawaan 100% (solid). Makin rendah makin tembus "
                 + "wallpaper, tapi ikon sistem di bawahnya bisa mengintip.",
                 12, MUTED, false);
         note.setPadding(0, dp(2), 0, dp(2));
@@ -1034,7 +1069,7 @@ public class MainActivity extends Activity {
                 syncSliders();
                 refreshPreviews();
                 Toast.makeText(MainActivity.this,
-                        "Ukuran kembali ke bawaan kecil seragam",
+                        tr("Ukuran kembali ke bawaan kecil seragam"),
                         Toast.LENGTH_SHORT).show();
             }
         });
@@ -1098,7 +1133,7 @@ public class MainActivity extends Activity {
                     syncSwitches();
                     refreshAll();
                     Toast.makeText(MainActivity.this,
-                            "Preset " + Presets.ALL[idx].name + " diterapkan",
+                            tr("Gaya " + Presets.ALL[idx].name + " diterapkan"),
                             Toast.LENGTH_SHORT).show();
                 }
             });
@@ -1189,6 +1224,37 @@ public class MainActivity extends Activity {
         ScrollView scroll = pageScroll(col);
         col.addView(label("Atur", 23, INK, true));
 
+        col.addView(sectionTitle("Bahasa"));
+        LinearLayout langCard = card();
+        final String[] langNames = {"Indonesia", "English"};
+        final String[] langCodes = {"id", "en"};
+        for (int i = 0; i < 2; i++) {
+            final int li = i;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(52));
+            row.setPadding(dp(8), 0, dp(4), 0);
+            row.addView(label(langNames[i], 14, INK, false),
+                    new LinearLayout.LayoutParams(0,
+                            LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            android.widget.RadioButton rb = new android.widget.RadioButton(this);
+            rb.setChecked(langCodes[i].equals(Prefs.language(this)));
+            rb.setMinHeight(dp(48));
+            row.addView(rb);
+            View.OnClickListener pickLang = new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    hapticTap(v);
+                    setLanguage(langCodes[li]);
+                }
+            };
+            pressable(row);
+            row.setOnClickListener(pickLang);
+            rb.setOnClickListener(pickLang);
+            langCard.addView(row);
+        }
+        col.addView(langCard);
+
         col.addView(sectionTitle("Layanan"));
         LinearLayout serviceCard = card();
         serviceStatus = label("", 14, INK, false);
@@ -1238,7 +1304,7 @@ public class MainActivity extends Activity {
                 Prefs.resetCalibration(MainActivity.this);
                 syncSliders();
                 refreshAll();
-                Toast.makeText(MainActivity.this, "Kalibrasi direset",
+                Toast.makeText(MainActivity.this, tr("Kalibrasi direset"),
                         Toast.LENGTH_SHORT).show();
             }
         });
@@ -1247,7 +1313,7 @@ public class MainActivity extends Activity {
 
         col.addView(sectionTitle("Perilaku"));
         LinearLayout behaviorCard = card();
-        behaviorCard.addView(switchRow("Sembunyi saat video/game fullscreen",
+        behaviorCard.addView(switchRow("Sembunyi saat video/game layar penuh",
                 Prefs.autoHideFullscreen(this),
                 new CompoundButton.OnCheckedChangeListener() {
                     @Override public void onCheckedChanged(CompoundButton b, boolean c) {
@@ -1268,12 +1334,17 @@ public class MainActivity extends Activity {
                         Prefs.saveAutoHideLandscape(MainActivity.this, c);
                     }
                 }));
-        behaviorCard.addView(switchRow("Sembunyi saat panel notifikasi & lock screen",
-                Prefs.autoHide(this), new CompoundButton.OnCheckedChangeListener() {
+        behaviorCard.addView(switchRow("Tampilkan bar saat panel notifikasi dibuka",
+                Prefs.showInShade(this), new CompoundButton.OnCheckedChangeListener() {
                     @Override public void onCheckedChanged(CompoundButton b, boolean c) {
-                        Prefs.saveAutoHide(MainActivity.this, c);
+                        Prefs.saveShowInShade(MainActivity.this, c);
                     }
                 }));
+        TextView shadeNote = label(
+                "Di sebagian HP, panel sistem tetap menampilkan bar bawaan.",
+                12, MUTED, false);
+        shadeNote.setPadding(0, 0, 0, dp(6));
+        behaviorCard.addView(shadeNote);
         hideAppsLabel = label("", 14, INK, false);
         behaviorCard.addView(actionRow(hideAppsLabel,
                 new View.OnClickListener() {
@@ -1292,8 +1363,8 @@ public class MainActivity extends Activity {
                 String pkg = Prefs.lastForeground(MainActivity.this);
                 if (pkg.length() == 0) {
                     Toast.makeText(MainActivity.this,
-                            "Belum ada aplikasi terdeteksi. Buka dulu "
-                            + "game/videonya, lalu kembali ke sini.",
+                            tr("Belum ada aplikasi terdeteksi. Buka dulu "
+                            + "game/videonya, lalu kembali ke sini."),
                             Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -1302,7 +1373,7 @@ public class MainActivity extends Activity {
                 Prefs.saveHideApps(MainActivity.this, cur);
                 updateBehaviorLabels();
                 Toast.makeText(MainActivity.this,
-                        "Bar akan sembunyi di " + appLabel(pkg),
+                        tr("Bar akan sembunyi di " + appLabel(pkg)),
                         Toast.LENGTH_SHORT).show();
             }
         });
@@ -1396,7 +1467,7 @@ public class MainActivity extends Activity {
         featureCard.addView(listRow("Buka Screen Pet",
                 new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        hapticTap(v); showPage(4);
+                        hapticTap(v); showPage(5);
                     }
                 }));
         TextView featureNote = label("Tema otomatis mengikuti mode gelap HP "
@@ -1408,14 +1479,6 @@ public class MainActivity extends Activity {
         featureNote.setPadding(0, dp(4), 0, dp(2));
         featureCard.addView(featureNote);
         col.addView(featureCard);
-
-        col.addView(sectionTitle("Bantuan"));
-        LinearLayout helpCard = card();
-        helpCard.addView(listRow("Buka panduan: bar sering mati sendiri?",
-                new View.OnClickListener() {
-                    @Override public void onClick(View v) { showOemGuide(); }
-                }));
-        col.addView(helpCard);
 
         if (!Prefs.isPersonal(this)) {
             col.addView(sectionTitle("Premium"));
@@ -1434,6 +1497,56 @@ public class MainActivity extends Activity {
             col.addView(premCard);
         }
 
+        return scroll;
+    }
+
+
+    // ============================================================ Bantuan
+    private View buildBantuan() {
+        LinearLayout col = new LinearLayout(this);
+        ScrollView scroll = pageScroll(col);
+        col.addView(label("Bantuan", 23, INK, true));
+
+        TextView helpIntro = label("Bar sering mati sendiri? Beberapa HP "
+                + "mematikan aplikasi di latar. Pilih merek HP-mu, ikuti "
+                + "langkahnya. Nama menu bisa sedikit berbeda tiap HP.",
+                13, MUTED, false);
+        helpIntro.setPadding(dp(4), dp(10), dp(4), dp(10));
+        col.addView(helpIntro);
+        col.addView(infoDropdown("Samsung", new String[]{
+            "Pengaturan > Aplikasi > Stickery > Baterai: pilih Tidak dibatasi.",
+            "Pengaturan > Perawatan perangkat > Baterai > Batas penggunaan di latar: pastikan Stickery tidak masuk daftar aplikasi tidur.",
+            "Buka Aplikasi Terbaru, ketuk ikon Stickery, pilih Kunci / Tetap terbuka.",
+        }));
+        col.addView(infoDropdown("Xiaomi / Redmi / Poco", new String[]{
+            "Aplikasi Keamanan > Perizinan > Mulai otomatis: nyalakan Stickery.",
+            "Pengaturan > Aplikasi > Kelola aplikasi > Stickery > Penghemat baterai: pilih Tidak ada batasan.",
+            "Buka Aplikasi Terbaru, tekan lama Stickery, ketuk ikon gembok.",
+        }));
+        col.addView(infoDropdown("Oppo / Realme", new String[]{
+            "Pengaturan > Aplikasi > Stickery > Penggunaan baterai: izinkan aktivitas di latar.",
+            "Pengaturan > Aplikasi > Manajemen aplikasi > Mulai otomatis: nyalakan Stickery (kalau menunya ada).",
+            "Buka Aplikasi Terbaru, geser Stickery ke bawah atau ketuk ikon gembok untuk mengunci.",
+        }));
+        col.addView(infoDropdown("Vivo / iQOO", new String[]{
+            "iManager > Pengelola aplikasi > Mulai otomatis: nyalakan Stickery.",
+            "Pengaturan > Aplikasi > Stickery > Baterai: pilih Tidak dibatasi.",
+            "Buka Aplikasi Terbaru, geser Stickery ke bawah untuk mengunci.",
+        }));
+        col.addView(infoDropdown("Infinix / Tecno", new String[]{
+            "Pengaturan > Aplikasi > Stickery > Baterai: pilih Tidak dibatasi.",
+            "Phone Master > Manajer mulai otomatis: nyalakan Stickery (kalau menunya ada).",
+            "Buka Aplikasi Terbaru, ketuk ikon gembok pada Stickery.",
+        }));
+        col.addView(infoDropdown("Pixel / Android polos", new String[]{
+            "Pengaturan > Aplikasi > Stickery > Baterai: pilih Tidak dibatasi.",
+            "Tidak perlu pengaturan mulai otomatis; cukup jangan paksa berhenti Stickery.",
+        }));
+        col.addView(infoDropdown("Muncul \u201csetelan terbatas\u201d?", new String[]{
+            "Pengaturan > Aplikasi > Stickery > titik tiga di kanan atas > Izinkan setelan terbatas.",
+            "Setelah itu kembali ke Stickery dan nyalakan aksesnya lagi.",
+        }));
+
         col.addView(sectionTitle("Tentang"));
         LinearLayout aboutCard = card();
         // Kepala: logo Flat A + nama + versi + pembuat.
@@ -1450,8 +1563,7 @@ public class MainActivity extends Activity {
         atLp.leftMargin = dp(14);
         aboutTitles.setLayoutParams(atLp);
         aboutTitles.addView(label("Stickery: Stiker Baterai", 19, INK, true));
-        TextView aboutVer = label("Versi 5.2"
-                + (Prefs.isPersonal(this) ? " · edisi personal" : ""),
+        TextView aboutVer = label("Versi 0.9.15",
                 13, PRIMARY, true);
         aboutVer.setPadding(0, dp(2), 0, 0);
         aboutTitles.addView(aboutVer);
@@ -1467,7 +1579,7 @@ public class MainActivity extends Activity {
         aboutCard.addView(aboutDivider());
         aboutCard.addView(aboutHeading("Fitur"));
         String[] aboutFeatures = {
-            "Karakter, tema, dan preset gaya status bar",
+            "Karakter, tema, dan gaya status bar siap pakai",
             "Ikon notifikasi di bar",
             "Dynamic island dan widget layar utama",
             "Screen Pet yang hidup di layar",
@@ -1490,17 +1602,17 @@ public class MainActivity extends Activity {
         aboutCard.addView(aboutCredits);
         String crash = CrashLog.lastCrash(this);
         if (crash.length() > 0) {
-            TextView crashLabel = label("Crash terakhir (screenshot ini "
-                    + "kalau force close lagi):\n" + crash, 11, MUTED, false);
+            TextView crashLabel = label("Catatan masalah terakhir (tangkapan layar ini "
+                    + "kalau aplikasi tertutup lagi):\n" + crash, 11, MUTED, false);
             crashLabel.setPadding(0, dp(10), 0, 0);
             crashLabel.setTextIsSelectable(true);
             aboutCard.addView(crashLabel);
-            Button clearCrash = textButton("Hapus catatan crash");
+            Button clearCrash = textButton("Hapus catatan masalah");
             clearCrash.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     CrashLog.clear(MainActivity.this);
                     Toast.makeText(MainActivity.this,
-                            "Catatan crash dihapus", Toast.LENGTH_SHORT).show();
+                            tr("Catatan masalah dihapus"), Toast.LENGTH_SHORT).show();
                 }
             });
             aboutCard.addView(clearCrash);
@@ -1652,7 +1764,7 @@ public class MainActivity extends Activity {
                 if (shown >= limit) break;
                 String key = "custom:" + Stickers.idOf(f);
                 if (activeCategory.equals("Favorit") && !favs.contains(key)) continue;
-                if (!query.isEmpty() && !"stikerku".contains(query)) continue;
+                if (!query.isEmpty() && !("stikerku".contains(query) || "my sticker".contains(query))) continue;
                 Bitmap bmp = Stickers.loadProcessed(f);
                 grid.addView(cell(cellWidth, null, bmp, "Stikerku", "Milikku", key,
                         key.equals(sel), favs.contains(key), false, index++, f));
@@ -1668,7 +1780,9 @@ public class MainActivity extends Activity {
                 if (activeCategory.equals("Favorit") && !favs.contains(key)) continue;
                 if (!query.isEmpty()
                         && !def.name.toLowerCase().contains(query)
-                        && !def.category.toLowerCase().contains(query)) continue;
+                        && !tr(def.name).toLowerCase().contains(query)
+                        && !def.category.toLowerCase().contains(query)
+                        && !tr(def.category).toLowerCase().contains(query)) continue;
                 grid.addView(cell(cellWidth, def, null, def.name, def.category, key,
                         key.equals(sel), favs.contains(key),
                         def.premium && !Prefs.isPersonal(this), index++, null));
@@ -1757,7 +1871,7 @@ public class MainActivity extends Activity {
         heart.setGravity(Gravity.CENTER);
         heart.setMinWidth(dp(36));
         heart.setMinHeight(dp(48));
-        heart.setContentDescription(favorite ? "Hapus dari favorit" : "Tambah ke favorit");
+        heart.setContentDescription(tr(favorite ? "Hapus dari favorit" : "Tambah ke favorit"));
         heart.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hapticTap(v);
@@ -1832,9 +1946,9 @@ public class MainActivity extends Activity {
 
     private void confirmDeleteCustom(final File file, final String key) {
         new AlertDialog.Builder(this)
-                .setTitle("Hapus stiker ini?")
-                .setMessage("Kalau sedang dipakai, bar kembali ke karakter bawaan.")
-                .setPositiveButton("Hapus", new DialogInterface.OnClickListener() {
+                .setTitle(tr("Hapus stiker ini?"))
+                .setMessage(tr("Kalau sedang dipakai, bar kembali ke karakter bawaan."))
+                .setPositiveButton(tr("Hapus"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         file.delete();
                         if (key.equals(Prefs.selection(MainActivity.this))) {
@@ -1844,7 +1958,7 @@ public class MainActivity extends Activity {
                         refreshAll();
                     }
                 })
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(tr("Batal"), null)
                 .show();
     }
 
@@ -1863,8 +1977,25 @@ public class MainActivity extends Activity {
         wrap.addView(row);
         SeekBar bar = new SeekBar(this);
         bar.setMax(max - min);
-        bar.setProgress(value - min);
+        bar.setProgress(Math.max(0, Math.min(max - min, value - min)));
         bar.setMinHeight(dp(48));
+        // Geser slider tidak boleh direbut ScrollView induk di tengah
+        // jalan (thumb terasa berhenti/mentok sebelum ujung).
+        bar.setOnTouchListener(new View.OnTouchListener() {
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN
+                        || a == MotionEvent.ACTION_MOVE) {
+                    if (v.getParent() != null)
+                        v.getParent().requestDisallowInterceptTouchEvent(true);
+                } else if (a == MotionEvent.ACTION_UP
+                        || a == MotionEvent.ACTION_CANCEL) {
+                    if (v.getParent() != null)
+                        v.getParent().requestDisallowInterceptTouchEvent(false);
+                }
+                return false; // SeekBar tetap menangani sentuhannya sendiri
+            }
+        });
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             private long lastTick = 0;
             private int lastProgress = -1;
@@ -1991,6 +2122,17 @@ public class MainActivity extends Activity {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setMinimumHeight(dp(52));
         head.setPadding(dp(16), dp(4), dp(12), dp(4));
+        TextView infoIcon = label("i", 14, PRIMARY, true);
+        infoIcon.setGravity(Gravity.CENTER);
+        GradientDrawable infoBg = new GradientDrawable();
+        infoBg.setShape(GradientDrawable.OVAL);
+        infoBg.setColor(Color.parseColor("#E7F5EC"));
+        infoBg.setStroke(dp(2), PRIMARY);
+        infoIcon.setBackground(infoBg);
+        LinearLayout.LayoutParams infoLp =
+                new LinearLayout.LayoutParams(dp(24), dp(24));
+        infoLp.rightMargin = dp(10);
+        head.addView(infoIcon, infoLp);
         head.addView(label(title, 14, INK, true),
                 new LinearLayout.LayoutParams(0,
                         LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -1999,7 +2141,7 @@ public class MainActivity extends Activity {
         chevron.setGravity(Gravity.CENTER);
         chevron.setMinWidth(dp(40));
         head.addView(chevron);
-        head.setContentDescription(title + ", ketuk untuk membuka tips");
+        head.setContentDescription(tr(title + ", ketuk untuk membuka tips"));
         pressable(head);
         head.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -2037,31 +2179,31 @@ public class MainActivity extends Activity {
     private void updateBehaviorLabels() {
         if (hideAppsLabel != null) {
             int n = Prefs.hideApps(this).size();
-            hideAppsLabel.setText("Pilih aplikasi tempat bar sembunyi"
-                    + (n > 0 ? " (" + n + ")" : ""));
+            hideAppsLabel.setText(tr("Pilih aplikasi tempat bar sembunyi"
+                    + (n > 0 ? " (" + n + ")" : "")));
         }
         if (diagLabel != null) {
             String pkg = Prefs.diagPackage(this);
             String reason = Prefs.diagReason(this);
-            diagLabel.setText("Aplikasi terdepan terdeteksi: "
+            diagLabel.setText(tr("Aplikasi yang sedang dibuka: "
                     + (pkg.length() > 0 ? appLabel(pkg) + " (" + pkg + ")"
                             : "belum ada")
-                    + "\nAlasan bar: "
-                    + (reason.length() > 0 ? reason : "belum dicek"));
+                    + "\nKeadaan bar: "
+                    + (reason.length() > 0 ? reason : "belum diperiksa")));
         }
         if (islandDiagLabel != null) {
             String d = Prefs.diagIsland(this);
             if (!BarAccessibilityService.isEnabled(this))
-                d = "tersembunyi (layanan aksesibilitas belum aktif)";
-            else if (d.length() == 0) d = "belum dicek";
-            islandDiagLabel.setText("Status island: " + d);
+                d = "tersembunyi (akses belum dinyalakan)";
+            else if (d.length() == 0) d = "belum diperiksa";
+            islandDiagLabel.setText(tr("Keadaan island: " + d));
         }
         if (petDiagLabel != null) {
             String d = Prefs.diagPet(this);
             if (!BarAccessibilityService.isEnabled(this))
-                d = "tersembunyi (layanan aksesibilitas belum aktif)";
-            else if (d.length() == 0) d = "belum dicek";
-            petDiagLabel.setText("Status pet: " + d);
+                d = "tersembunyi (akses belum dinyalakan)";
+            else if (d.length() == 0) d = "belum diperiksa";
+            petDiagLabel.setText(tr("Keadaan pet: " + d));
         }
         if (notifStatus != null) {
             BarNotificationListener.requestRebindIfNeeded(this);
@@ -2070,21 +2212,18 @@ public class MainActivity extends Activity {
             String err = Prefs.notifLastError(this);
             if (err.length() == 0) err = NotifIcons.lastError();
             if (notifAccessBtn != null)
-                notifAccessBtn.setText(enabled
+                notifAccessBtn.setText(tr(enabled
                         ? "Buka akses notifikasi"
-                        : "Nyalakan akses notifikasi");
+                        : "Nyalakan akses notifikasi"));
             notifStatus.setText(
-                    "Akses notifikasi: " + (enabled ? "aktif" : "belum aktif")
-                    + " \u2022 Listener: "
+                    tr("Akses notifikasi: " + (enabled ? "aktif" : "belum aktif")
+                    + " \u2022 Sambungan: "
                     + (connected ? "tersambung" : "belum tersambung")
-                    + "\nNotifikasi mentah: " + Prefs.notifRawCount(this)
-                    + " \u2192 sesudah saring: "
-                    + Prefs.notifFilteredCount(this)
-                    + " \u2192 ikon siap: " + Prefs.notifIconCount(this)
-                    + " \u2192 digambar di bar: " + NotifIcons.drawn()
+                    + "\nIkon terdeteksi: " + Prefs.notifIconCount(this)
+                    + " dari " + Prefs.notifRawCount(this) + " notifikasi"
                     + (err.length() > 0
-                            ? "\nError terakhir: " + err : "")
-                    + "\nKetuk untuk mengubah akses.");
+                            ? "\nMasalah terakhir: " + err : "")
+                    + "\nKetuk untuk mengubah akses."));
         }
     }
 
@@ -2095,7 +2234,7 @@ public class MainActivity extends Activity {
         BarNotificationListener.requestRebindIfNeeded(this);
         if (TestNotif.needsPermission(this)) {
             Toast.makeText(this,
-                    "Izin notifikasi hanya untuk notifikasi tes Stickery",
+                    tr("Izin notifikasi hanya untuk notifikasi tes Stickery"),
                     Toast.LENGTH_LONG).show();
             requestPermissions(new String[]{
                     "android.permission.POST_NOTIFICATIONS"}, REQ_POST_NOTIF);
@@ -2106,9 +2245,9 @@ public class MainActivity extends Activity {
 
     private void postTestNotif() {
         boolean posted = TestNotif.toggle(this);
-        Toast.makeText(this, posted
+        Toast.makeText(this, tr(posted
                 ? "Notifikasi tes terpasang, cek ikon lonceng di bar"
-                : "Notifikasi tes dicabut", Toast.LENGTH_LONG).show();
+                : "Notifikasi tes dicabut"), Toast.LENGTH_LONG).show();
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override public void run() {
                 BarNotificationListener.refreshNow();
@@ -2127,8 +2266,8 @@ public class MainActivity extends Activity {
                 postTestNotif();
             else
                 Toast.makeText(this,
-                        "Tanpa izin ini notifikasi tes tidak bisa diposting; "
-                        + "ikon aplikasi lain tetap tampil bila akses aktif",
+                        tr("Tanpa izin ini notifikasi tes tidak bisa diposting; "
+                        + "ikon aplikasi lain tetap tampil bila akses aktif"),
                         Toast.LENGTH_LONG).show();
         }
     }
@@ -2182,7 +2321,7 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(dp(36), dp(36));
             iconLp.rightMargin = dp(12);
             row.addView(icon, iconLp);
-            row.addView(label(app[1], 14, INK, false),
+            row.addView(labelRaw(app[1], 14, INK, false),
                     new LinearLayout.LayoutParams(0,
                             LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             final CheckBox check = new CheckBox(this);
@@ -2211,9 +2350,9 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         new AlertDialog.Builder(this)
-                .setTitle("Pet muncul di aplikasi ini")
+                .setTitle(tr("Pet muncul di aplikasi ini"))
                 .setView(scroll)
-                .setPositiveButton("Selesai", null)
+                .setPositiveButton(tr("Selesai"), null)
                 .show();
     }
 
@@ -2258,7 +2397,7 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(dp(36), dp(36));
             iconLp.rightMargin = dp(12);
             row.addView(icon, iconLp);
-            row.addView(label(app[1], 14, INK, false),
+            row.addView(labelRaw(app[1], 14, INK, false),
                     new LinearLayout.LayoutParams(0,
                             LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             final CheckBox check = new CheckBox(this);
@@ -2288,59 +2427,82 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         new AlertDialog.Builder(this)
-                .setTitle("Sembunyi di aplikasi tertentu")
+                .setTitle(tr("Sembunyi di aplikasi tertentu"))
                 .setView(scroll)
-                .setPositiveButton("Selesai", null)
+                .setPositiveButton(tr("Selesai"), null)
                 .show();
     }
 
     private void showNotifAccessDialog() {
         new AlertDialog.Builder(this)
-                .setTitle("Ikon notifikasi di bar")
-                .setMessage("Supaya ikon notifikasi muncul di bar seperti "
+                .setTitle(tr("Ikon notifikasi di bar"))
+                .setMessage(tr("Supaya ikon notifikasi muncul di bar seperti "
                         + "status bar bawaan, aktifkan akses notifikasi untuk "
                         + "Stickery di Pengaturan.\n\n"
                         + "Yang dipakai hanya ikon aplikasinya. Judul dan isi "
                         + "notifikasi tidak dibaca, tidak disimpan, dan tidak "
-                        + "dikirim ke mana pun.")
-                .setPositiveButton("Buka Pengaturan",
+                        + "dikirim ke mana pun."))
+                .setPositiveButton(tr("Buka Pengaturan"),
                         new DialogInterface.OnClickListener() {
                             @Override public void onClick(DialogInterface d, int w) {
                                 try {
                                     startActivity(new Intent(
                                             Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
                                     Toast.makeText(MainActivity.this,
-                                            "Cari \"Stickery\" dan aktifkan",
+                                            tr("Cari \"Stickery\" dan aktifkan"),
                                             Toast.LENGTH_LONG).show();
                                 } catch (Exception e) {
                                     Toast.makeText(MainActivity.this,
-                                            "Tidak bisa membuka Pengaturan",
+                                            tr("Tidak bisa membuka Pengaturan"),
                                             Toast.LENGTH_LONG).show();
                                 }
                             }
                         })
-                .setNegativeButton("Nanti saja", null)
+                .setNegativeButton(tr("Nanti saja"), null)
                 .show();
     }
 
     private void showOemGuide() {
         new AlertDialog.Builder(this)
-                .setTitle("Bar sering mati sendiri?")
-                .setMessage("Di iQOO/vivo, izinkan app ini jalan di background:\n\n"
+                .setTitle(tr("Bar sering mati sendiri?"))
+                .setMessage(tr("Di iQOO/vivo, izinkan app ini jalan di background:\n\n"
                         + "1. iManager > App manager > Autostart: nyalakan.\n"
                         + "2. Pengaturan > Aplikasi > Stickery > Baterai: "
                         + "pilih Tidak dibatasi.\n"
                         + "3. Kunci app di Recents.\n\n"
                         + "Muncul \"Restricted setting\" saat aktivasi? "
                         + "Pengaturan > Aplikasi > Stickery > titik tiga > "
-                        + "Izinkan setelan terbatas, lalu aktifkan lagi.")
-                .setPositiveButton("Oke", null)
+                        + "Izinkan setelan terbatas, lalu aktifkan lagi."))
+                .setPositiveButton(tr("Oke"), null)
+                .show();
+    }
+
+    private void setLanguage(String lang) {
+        if (lang.equals(Prefs.language(this))) return;
+        Prefs.saveLanguage(this, lang);
+        recreate(); // halaman aktif dipertahankan lewat onSaveInstanceState
+    }
+
+    private void showLanguageDialog() {
+        final String[] names = {"Indonesia", "English"};
+        final String[] codes = {"id", "en"};
+        int checked = "en".equals(Prefs.language(this)) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle(tr("Pilih bahasa"))
+                .setSingleChoiceItems(names, checked,
+                        new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface d, int w) {
+                                d.dismiss();
+                                setLanguage(codes[w]);
+                            }
+                        })
+                .setNegativeButton(tr("Batal"), null)
                 .show();
     }
 
     private void showDisclosure() {
         if (BarAccessibilityService.isEnabled(this)) {
-            Toast.makeText(this, "Aksesibilitas sudah aktif", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("Aksesibilitas sudah aktif"), Toast.LENGTH_SHORT).show();
             return;
         }
         LinearLayout content = new LinearLayout(this);
@@ -2350,7 +2512,9 @@ public class MainActivity extends Activity {
                 "Stickery memakai layanan Aksesibilitas Android untuk "
                 + "menggambar bar bertema (jam, Wi-Fi, sinyal, baterai) di "
                 + "atas status bar sistem, dan menyembunyikannya saat "
-                + "fullscreen, panel notifikasi terbuka, dan lock screen.\n\n"
+                + "fullscreen dan lock screen, dan mencoba menampilkannya lagi "
+                + "saat panel notifikasi dibuka; di sebagian HP bar bawaan "
+                + "tetap tampil.\n\n"
                 + "Layanan ini tidak membaca isi layar, pesan, atau kata "
                 + "sandi, dan tidak mengirim data ke internet. Ikon "
                 + "notifikasi (bila diaktifkan terpisah) hanya ikonnya, "
@@ -2358,7 +2522,7 @@ public class MainActivity extends Activity {
                 + "Matikan kapan pun di Pengaturan > Aksesibilitas, atau "
                 + "lewat sakelar di app ini.", 14, INK, false));
         final CheckBox consent = new CheckBox(this);
-        consent.setText("Saya paham dan setuju");
+        consent.setText(tr("Saya paham dan setuju"));
         consent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         consent.setTypeface(Fonts.medium(this));
         consent.setMinHeight(dp(48));
@@ -2366,10 +2530,10 @@ public class MainActivity extends Activity {
         content.addView(consent);
 
         final AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Izin Aksesibilitas")
+                .setTitle(tr("Izin Aksesibilitas"))
                 .setView(content)
-                .setPositiveButton("Buka Pengaturan", null)
-                .setNegativeButton("Nanti saja", null)
+                .setPositiveButton(tr("Buka Pengaturan"), null)
+                .setNegativeButton(tr("Nanti saja"), null)
                 .create();
         dialog.setOnShowListener(new DialogInterface.OnShowListener() {
             @Override public void onShow(DialogInterface d) {
@@ -2389,11 +2553,11 @@ public class MainActivity extends Activity {
                         try {
                             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
                             Toast.makeText(MainActivity.this,
-                                    "Cari \"Stickery\" dan aktifkan",
+                                    tr("Cari \"Stickery\" dan aktifkan"),
                                     Toast.LENGTH_LONG).show();
                         } catch (Exception e) {
                             Toast.makeText(MainActivity.this,
-                                    "Tidak bisa membuka Pengaturan Aksesibilitas",
+                                    tr("Tidak bisa membuka Pengaturan Aksesibilitas"),
                                     Toast.LENGTH_LONG).show();
                         }
                     }
@@ -2405,18 +2569,18 @@ public class MainActivity extends Activity {
 
     private void showPremiumDialog(String what) {
         new AlertDialog.Builder(this)
-                .setTitle(what + " — Premium")
-                .setMessage("Segera hadir: iklan sukarela atau beli sekali "
+                .setTitle(tr(what + " — Premium"))
+                .setMessage(tr("Segera hadir: iklan sukarela atau beli sekali "
                         + "untuk membuka semua karakter & tema. Di versi ini "
-                        + "belum ada pembayaran atau iklan.")
-                .setPositiveButton("Oke", null)
+                        + "belum ada pembayaran atau iklan."))
+                .setPositiveButton(tr("Oke"), null)
                 .show();
     }
 
     /** Tombol impor jelas yang langsung membuka pemilih gambar. */
     private Button importButton() {
         Button b = secondaryButton("\uFF0B  Impor Stiker");
-        b.setContentDescription("Impor stiker dari galeri");
+        b.setContentDescription(tr("Impor stiker dari galeri"));
         b.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 hapticTap(v);
@@ -2437,7 +2601,7 @@ public class MainActivity extends Activity {
         bg.setStroke(dp(2), PRIMARY);
         tile.setBackground(ripple(bg));
         tile.setElevation(dp(3));
-        tile.setContentDescription("Impor stiker dari galeri");
+        tile.setContentDescription(tr("Impor stiker dari galeri"));
         GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
         lp.width = width - dp(8);
         lp.height = LinearLayout.LayoutParams.WRAP_CONTENT;
@@ -2500,7 +2664,7 @@ public class MainActivity extends Activity {
                 if (!Prefs.petEnabled(this)) Prefs.savePetEnabled(this, true);
                 buildPetGrid();
                 refreshAll();
-                Toast.makeText(this, "Petku ditambahkan",
+                Toast.makeText(this, tr("Petku ditambahkan"),
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -2508,9 +2672,9 @@ public class MainActivity extends Activity {
             activeCategory = "Semua";
             buildChips();
             select("custom:" + id);
-            Toast.makeText(this, "Stiker ditambahkan", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("Stiker ditambahkan"), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(this, "Gagal impor gambar: " + e.getMessage(),
+            Toast.makeText(this, tr("Gagal impor gambar: " + e.getMessage()),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -2541,11 +2705,11 @@ public class MainActivity extends Activity {
         String text = serviceOn && barOn ? "Bar aktif."
                 : serviceOn ? "Bar dimatikan dari sakelar."
                 : "Bar belum aktif. Ketuk Terapkan untuk mengaktifkan.";
-        if (statusLine != null) statusLine.setText(text);
+        if (statusLine != null) statusLine.setText(tr(text));
         if (serviceStatus != null) {
-            serviceStatus.setText(serviceOn
+            serviceStatus.setText(tr(serviceOn
                     ? "Aksesibilitas aktif."
-                    : "Aksesibilitas belum aktif. Bar tidak bisa digambar.");
+                    : "Aksesibilitas belum aktif. Bar tidak bisa digambar."));
         }
         if (enableBtn != null)
             enableBtn.setVisibility(serviceOn ? View.GONE : View.VISIBLE);
@@ -2558,8 +2722,8 @@ public class MainActivity extends Activity {
                 ? "Stikerku"
                 : Characters.byId(this, Prefs.builtinId(this)).name;
         String pct = lastBattery.percent >= 0 ? lastBattery.percent + "%" : "--%";
-        selectedName.setText(name + " · " + pct
-                + (lastBattery.charging ? " · ngecas" : ""));
+        selectedName.setText(tr(name + " · " + pct
+                + (lastBattery.charging ? " · ngecas" : "")));
     }
 
 
@@ -2605,16 +2769,31 @@ public class MainActivity extends Activity {
         CircleIconView(Context c, int kind) { super(c); this.kind = kind; }
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
-            p.setStyle(Paint.Style.FILL);
-            p.setShadowLayer(dp(3), 0, dp(1), Color.argb(36, 0, 0, 0));
-            p.setShader(new LinearGradient(0, 0, 0, h,
-                    Color.WHITE, Color.parseColor("#FFF1DE"),
-                    Shader.TileMode.CLAMP));
-            canvas.drawCircle(w / 2f, h / 2f, w / 2f - dp(2), p);
-            p.setShader(null);
-            p.clearShadowLayer();
+            if (kind != 2) {
+                p.setStyle(Paint.Style.FILL);
+                p.setShadowLayer(dp(3), 0, dp(1), Color.argb(36, 0, 0, 0));
+                p.setShader(new LinearGradient(0, 0, 0, h,
+                        Color.WHITE, Color.parseColor("#FFF1DE"),
+                        Shader.TileMode.CLAMP));
+                canvas.drawCircle(w / 2f, h / 2f, w / 2f - dp(2), p);
+                p.setShader(null);
+                p.clearShadowLayer();
+            }
             p.setColor(INK);
-            if (kind == 0) {
+            if (kind == 2) { // globe bahasa, tanpa lingkaran latar
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(dp(2f));
+                p.setStrokeCap(Paint.Cap.ROUND);
+                float cx = w / 2f, cy = h / 2f, r = w * 0.36f;
+                canvas.drawCircle(cx, cy, r, p);
+                canvas.drawOval(new RectF(cx - r * 0.45f, cy - r,
+                        cx + r * 0.45f, cy + r), p);
+                canvas.drawLine(cx - r, cy, cx + r, cy, p);
+                canvas.drawLine(cx - r * 0.86f, cy - r * 0.5f,
+                        cx + r * 0.86f, cy - r * 0.5f, p);
+                canvas.drawLine(cx - r * 0.86f, cy + r * 0.5f,
+                        cx + r * 0.86f, cy + r * 0.5f, p);
+            } else if (kind == 0) {
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(dp(2.4f));
                 p.setStrokeCap(Paint.Cap.ROUND);
@@ -2646,11 +2825,21 @@ public class MainActivity extends Activity {
 
     private TextView label(String s, int sp, int color, boolean bold) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(tr(s));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
         t.setTypeface(bold ? (sp >= 17 ? Fonts.extrabold(this) : Fonts.bold(this))
                 : Fonts.medium(this));
+        return t;
+    }
+
+    /** Label tanpa terjemahan (nama aplikasi pengguna). */
+    private TextView labelRaw(String s, int sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setTypeface(bold ? Fonts.bold(this) : Fonts.medium(this));
         return t;
     }
 
@@ -2730,7 +2919,7 @@ public class MainActivity extends Activity {
 
     private Button primaryButton(String s) {
         Button b = new Button(this);
-        b.setText(s);
+        b.setText(tr(s));
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         b.setTypeface(Fonts.extrabold(this));
@@ -2758,7 +2947,7 @@ public class MainActivity extends Activity {
 
     private Button secondaryButton(String s) {
         Button b = new Button(this);
-        b.setText(s);
+        b.setText(tr(s));
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         b.setTypeface(Fonts.bold(this));
@@ -2772,7 +2961,7 @@ public class MainActivity extends Activity {
 
     private Button textButton(String s) {
         Button b = new Button(this);
-        b.setText(s);
+        b.setText(tr(s));
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         b.setTypeface(Fonts.bold(this));

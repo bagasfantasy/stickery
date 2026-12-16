@@ -188,12 +188,14 @@ public class BarView extends View {
         int fg = style == 2 && luminance(theme.bg) >= 0.35f ? 0xFF3A2A20
                 : theme.fg;
 
-        // Pratinjau berskala >1 lebar acuannya menyempit; margin
-        // kalibrasi besar (mis. 26dp) dibatasi di pratinjau supaya
-        // jam tidak terdorong ke tengah dan elemen tidak bertumpuk.
-        float marginCap = scale > 1.15f ? 14f : 999f;
-        float marginLeft = dp(Math.min(Prefs.marginLeft(c), marginCap)) * scale;
-        float marginRight = dp(Math.min(Prefs.marginRight(c), marginCap)) * scale;
+        // Margin memakai SELURUH rentang slider (0..32) di bar asli
+        // maupun pratinjau berskala. Dulu pratinjau membatasi margin
+        // di 14dp (= nilai bawaan), jadi slider terasa mentok sebelum
+        // separuh: digeser 14 -> 32 jam tidak bergerak sama sekali.
+        // Reservasi ruang kanan + batas ikon notifikasi di bawah
+        // yang menjaga elemen tidak bertumpuk, bukan pemotongan margin.
+        float marginLeft = dp(Prefs.marginLeft(c)) * scale;
+        float marginRight = dp(Prefs.marginRight(c)) * scale;
         float offsetX = dp(Prefs.offsetX(c)) * scale;
         float offsetY = dp(Prefs.offsetY(c)) * scale;
         float unitScale = (pp != null ? pp.iconScale : Prefs.iconScale(c)) / 100f;
@@ -341,10 +343,10 @@ public class BarView extends View {
         p.setTypeface(Fonts.medium(c));
         p.setTextSize(dp(12));
         p.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText("Tampilan langsung di status bar perangkatmu",
+        canvas.drawText(I18n.t(c, "Tampilan langsung di status bar perangkatmu"),
                 w / 2f, pad + stripH + dp(34), p);
         p.setTextAlign(Paint.Align.LEFT);
-        String name = custom ? "Stikerku" : def.name;
+        String name = I18n.t(c, custom ? "Stikerku" : def.name);
         boolean active = BarAccessibilityService.isEnabled(c) && Prefs.barEnabled(c);
         float fy = h - dp(18);
         p.setColor(Color.WHITE);
@@ -356,10 +358,10 @@ public class BarView extends View {
         p.setColor(active ? 0xFF35C759 : 0xFF9A9A9A);
         canvas.drawCircle(pad + dp(4) + nameW + dp(12), fy - dp(5), dp(4), p);
         p.setColor(0xFFD8D8D8);
-        canvas.drawText(active ? "Aktif" : "Belum aktif",
+        canvas.drawText(I18n.t(c, active ? "Aktif" : "Belum aktif"),
                 pad + dp(4) + nameW + dp(22), fy, p);
         String right = (battery.percent >= 0 ? battery.percent : 0)
-                + "% \u2022 " + theme.name;
+                + "% \u2022 " + I18n.t(c, theme.name);
         p.setTextAlign(Paint.Align.RIGHT);
         canvas.drawText(right, w - pad - dp(4), fy, p);
         p.setTextAlign(Paint.Align.LEFT);

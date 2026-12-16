@@ -827,3 +827,131 @@ impor stiker terbaik" 5 poin.
 APK v37 apksigner v2+v3 OK, dex inti lengkap, komersial scan NONE.
 Preview preview/pet-tips-dropdown-v52.png (mockup PIL).
 Belum teruji iQOO.
+
+## v0.9.8 (versionCode 38)
+- Auto-hide game portrait diperkuat: deteksi game berlapis (kategori/FLAG_IS_GAME, metadata engine, library native Unity/Unreal/Cocos/Godot di folder native/APK termasuk split, heuristik nama aplikasi). CATEGORY_GAME saja tidak cukup karena banyak game tidak mengisi appCategory. Kegagalan cek paket tidak lagi di-cache. Event klik/pilih/gulir ikut memperbarui aplikasi terdepan. Sakelar sembunyi di game dinyalakan sekali. Keadaan bar menunjukkan dasar deteksi (mis. "sembunyi (game: mesin game)").
+- Bantuan: panduan per merek (Samsung, Xiaomi/Redmi/Poco, Oppo/Realme, Vivo/iQOO, Infinix/Tecno, Pixel/Android polos, setelan terbatas) dalam dropdown.
+- Bahasa pengguna dibersihkan dari istilah internal; Tentang menampilkan "Versi 0.9.8" tanpa label edisi.
+
+## v0.9.9 (versionCode 39)
+- Dropdown tips dipangkas jadi 3 poin (impor stiker + pet), ikon
+  info "i" di kiri judul dropdown. Tentang "Versi 0.9.9".
+- APK v39 apksigner v2+v3 OK, dex inti lengkap, komersial scan NONE.
+- ZIP pengiriman DITAHAN atas permintaan pemilik (masih tes 0.9.8).
+
+## v0.9.10 (versionCode 40)
+- Wifi + sinyal sejajar: kotak optik bersama di CharacterRenderer
+  (ICON_OPTICAL_HALF 0,36) — tinggi visual sama 0,72h, tengah sama
+  di cy bar, tepi atas busur wifi (termasuk stroke) = puncak bar
+  sinyal tertinggi, tepi bawah titik wifi = alas bar sinyal.
+  Lebar wifi dipesan 0,92h. Renderer sama untuk bar asli + semua
+  pratinjau (drawBar bersama), jadi pratinjau ikut sejajar.
+- Tentang "Versi 0.9.10". Preview
+  preview/wifi-signal-alignment-v0910.png (mockup PIL geometri kode).
+- APK apksigner v2+v3 OK, dex inti lengkap, sdk 26/target 34:
+  commercial-v40 3.800.837 B sha256 f7e15dae...,
+  personal-v40 4.823.332 B sha256 a3ecff29...
+  Komersial scan aset+dex pokemon/pikachu/gundam/ghibli/crypto/
+  bitcoin/ethereum/solana/totoro NONE, 0 aset personal.
+- ZIP pengiriman tetap DITAHAN (your_files zip masih 0.9.8,
+  tidak ditimpa) sampai pemilik bilang lanjut. Belum teruji iQOO.
+
+## v0.9.11 (versionCode 41)
+- Slider Margin kiri terasa mentok sebelum separuh: penyebabnya
+  pratinjau berskala (>1,15x) membatasi margin di 14dp (nilai
+  bawaan) padahal rentang slider 0..32, jadi geser 14 -> 32 jam
+  tidak bergerak di pratinjau. Batas itu dihapus; margin kiri/kanan
+  memakai seluruh rentang 0..32 di bar asli + semua pratinjau,
+  reservasi ruang kanan/batas notifikasi tetap menjaga tidak tumpuk.
+- Semua slider: sentuhan geser tidak direbut ScrollView induk
+  (requestDisallowInterceptTouchEvent saat down/move), progres awal
+  di-clamp ke rentang; Prefs marginLeft/marginRight di-clamp 0..32.
+- Tentang "Versi 0.9.11". APK apksigner v2+v3 OK, dex inti lengkap,
+  sdk 26/target 34: commercial-v41 3.800.838 B sha256 e2be3863...,
+  personal-v41 4.823.332 B sha256 13772c36...
+  Komersial scan aset+dex pokemon/pikachu/eevee/greninja/squirtle/
+  charmander/cinderace/gundam/ghibli/ponyo/calcifer/kiki/kaonashi/
+  totoro/crypto/bitcoin/ethereum/solana NONE, 0 aset personal.
+- ZIP pengiriman tetap DITAHAN (your_files zip masih 0.9.8,
+  tidak ditimpa) sampai pemilik bilang lanjut. Belum teruji iQOO.
+
+## v0.9.12 (versionCode 42)
+- Pilihan bahasa Indonesia/English: bagian "Bahasa" di Atur
+  (radio Indonesia/English) + ikon globe ID/EN di header Beranda
+  di samping ikon cari (ketuk = dialog Pilih bahasa). Ikon cari &
+  lonceng dikecilkan 50 -> 44dp supaya muat. Pilihan tersimpan
+  (Prefs language, bawaan "id" untuk Bagas, bukan ikut sistem),
+  ganti bahasa me-recreate activity dengan halaman aktif dipertahankan.
+- Terjemahan menyeluruh lewat I18n.java (~290 entri): navigasi,
+  Beranda/Karakter/Tema/Atur/Pet, chip kategori, nama karakter/
+  tema/gaya bawaan, slider, switch, dropdown tips & bantuan per
+  merek, dialog izin/premium/picker, toast, status diagnostik
+  bar/island/pet/notifikasi, footer pratinjau, animasi cas, widget,
+  notifikasi tes, island. Nama aplikasi pengguna tidak diterjemahkan
+  (labelRaw); pencarian stiker menerima nama Indonesia + English.
+- Termasuk perbaikan 0.9.11 (margin kiri full range). Tentang
+  "Versi 0.9.12". APK apksigner v2+v3 OK, dex inti lengkap,
+  sdk 26/target 34: commercial-v42 3.809.030 B sha256 f9c72f59...,
+  personal-v42 4.831.527 B sha256 4d27af15...
+  Komersial scan aset+dex pokemon/pikachu/gundam/ghibli/crypto/
+  bitcoin/totoro NONE, 0 aset personal.
+- ZIP pengiriman tetap DITAHAN (your_files zip masih 0.9.8,
+  tidak ditimpa) sampai pemilik bilang lanjut. Belum teruji iQOO.
+
+## v0.9.13 (versionCode 43)
+- Navigasi bawah 5 tab: Beranda, Karakter, Tema, Atur, Bantuan
+  (Bantuan paling kanan, ikon lingkaran tanda tanya, semua ikon
+  nav sama besar 26dp; padding pill aktif dipersempit 18 -> 13dp
+  supaya 5 tab muat). Halaman Pet tetap bukan tab (indeks 5).
+- Tab Bantuan berisi panduan multi-merek (Samsung, Xiaomi/Redmi/
+  Poco, Oppo/Realme, Vivo/iQOO, Infinix/Tecno, Pixel/Android
+  polos, setelan terbatas) + Tentang (logo, Versi 0.9.13,
+  bgsfntsy, fitur, privasi, kredit font, catatan masalah),
+  dipindah dari Atur. Premium tetap di Atur. Label tab ikut
+  bahasa (Bantuan/Help, sudah ada di I18n).
+- APK apksigner v2+v3 OK, dex inti lengkap, sdk 26/target 34:
+  commercial-v43 3.809.030 B sha256 0a9b43f7...,
+  personal-v43 4.831.527 B sha256 0e6cb219...
+  Komersial scan aset+dex pokemon/pikachu/gundam/ghibli/crypto/
+  bitcoin/totoro NONE, 0 aset personal.
+- ZIP pengiriman tetap DITAHAN (your_files zip masih 0.9.8,
+  tidak ditimpa) sampai pemilik bilang lanjut. Belum teruji iQOO.
+
+## v0.9.14 (versionCode 44)
+- Panel notifikasi dibuka: bar Stickery tampil lagi menggantikan
+  bar bawaan di aplikasi apa pun (mengalahkan sembunyi game/layar
+  penuh/mendatar/daftar pilihan; lock screen tetap sembunyi).
+  Sakelar baru Atur > Perilaku "Tampilkan bar saat panel
+  notifikasi dibuka" bawaan ON (Prefs showInShade).
+- Deteksi panel: jendela sistem tinggi >40% layar, atau judul
+  jendela notification/shade/panel + tinggi >1,5x bar. Cek
+  langsung saat event jendela + ulang 250ms; saat panel baru
+  terbuka bar dilepas+dipasang lagi (diangkat ulang) supaya
+  jendelanya paling atas di lapisan overlay aksesibilitas.
+- Batasan jujur: panel notifikasi sistem berada di lapisan
+  jendela di atas TYPE_ACCESSIBILITY_OVERLAY di sebagian HP;
+  di HP seperti itu bar bawaan tetap bisa menutupi bar Stickery
+  dan tidak ada API resmi untuk menembusnya. Perlu tes iQOO 15R:
+  buka game, tarik panel, lihat bar atas.
+- APK apksigner v2+v3 OK, dex inti lengkap, sdk 26/target 34:
+  commercial-v44 3.809.027 B sha256 09f08130...,
+  personal-v44 4.831.527 B sha256 4126c019...
+  Komersial scan aset+dex NONE, 0 aset personal.
+
+## v0.9.15 (versionCode 45)
+- Copy panel notifikasi diluruskan (audit
+  proactivity/stickery-panel-copy): keterangan kecil di bawah
+  sakelar "Tampilkan bar saat panel notifikasi dibuka" —
+  "Di sebagian HP, panel sistem tetap menampilkan bar bawaan."
+  (+ EN). Dialog Aksesibilitas ID/EN dilunakkan: "mencoba
+  menampilkannya lagi saat panel notifikasi dibuka; di sebagian
+  HP bar bawaan tetap tampil" / "try to show it again ...; on
+  some phones the built-in bar will still show". README auto-hide
+  disamakan dengan perilaku 0.9.14 + hasil tes iQOO 15R (panel
+  tetap bar bawaan, batas lapisan sistem). Perilaku tidak
+  berubah: sakelar tetap bawaan ON, bar tetap sembunyi di game.
+- APK apksigner v2+v3 OK, dex inti lengkap, sdk 26/target 34:
+  commercial-v45 3.809.029 B sha256 d19b81ee...,
+  personal-v45 4.831.524 B sha256 473598b5...
+  Komersial scan aset+dex pokemon/pikachu/gundam/ghibli/crypto/
+  bitcoin/totoro NONE, 0 aset personal. ZIP dikirim.

@@ -138,12 +138,12 @@ public class ChargingView extends View {
         p.setTypeface(Fonts.bold(c));
         p.setTextSize(dp(19));
         p.setColor(Color.parseColor("#0B7A43"));
-        canvas.drawText(full ? "Baterai penuh!" : "Mengisi daya",
+        canvas.drawText(I18n.t(c, full ? "Baterai penuh!" : "Mengisi daya"),
                 cx, cardY + dp(292), p);
         p.setTypeface(Fonts.medium(c));
         p.setTextSize(dp(13));
         p.setColor(Color.parseColor("#6F6A5E"));
-        canvas.drawText("Ketuk untuk menutup", cx, cardY + dp(322), p);
+        canvas.drawText(I18n.t(c, "Ketuk untuk menutup"), cx, cardY + dp(322), p);
         canvas.restore();
 
         // partikel petir/bintang melayang naik

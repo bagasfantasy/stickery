@@ -55,8 +55,8 @@ public class BarNotificationListener extends NotificationListenerService {
     }
     @Override public void onListenerDisconnected() {
         connected = false;
-        NotifIcons.clear("listener terputus");
-        Prefs.saveNotifDiag(this, 0, 0, 0, "listener terputus");
+        NotifIcons.clear("sambungan terputus");
+        Prefs.saveNotifDiag(this, 0, 0, 0, "sambungan terputus");
         BarAccessibilityService.refreshBar();
         // Minta sambung ulang sendiri: sesudah update APK / OEM membunuh
         // layanan, akses di Pengaturan masih aktif tapi listener mati
@@ -98,9 +98,9 @@ public class BarNotificationListener extends NotificationListenerService {
             StatusBarNotification[] active = getActiveNotifications();
             if (active == null) {
                 // null = listener belum benar-benar tersambung ke sistem.
-                NotifIcons.clear("getActiveNotifications null (belum tersambung)");
+                NotifIcons.clear("belum tersambung");
                 Prefs.saveNotifDiag(this, 0, 0, 0,
-                        "getActiveNotifications null (belum tersambung)");
+                        "belum tersambung");
                 BarAccessibilityService.refreshBar();
                 return;
             }
@@ -133,7 +133,7 @@ public class BarNotificationListener extends NotificationListenerService {
                     NotifIcons.Entry e = iconEntry(n, pkg);
                     if (e != null) out.add(e);
                     else if (error.length() == 0)
-                        error = "ikon gagal diekstrak: " + pkg;
+                        error = "ikon tidak terbaca";
                 }
             }
             NotifIcons.set(out, total, raw, error);

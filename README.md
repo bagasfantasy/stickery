@@ -42,8 +42,12 @@ internal storage app dan tidak pernah masuk ke file APK.
   stiker hilang. Tidak ada lagi keadaan terjebak di stiker custom.
 - **Kalibrasi**: tinggi bar, ukuran ikon, geser X/Y, margin kiri/kanan,
   preview live, tombol reset.
-- **Auto-hide**: bar sembunyi saat fullscreen, panel notifikasi terbuka, dan
-  lock screen (bisa dimatikan). Sakelar master tampil/sembunyi di app.
+- **Auto-hide**: bar sembunyi saat fullscreen/game dan lock screen (bisa
+  dimatikan). Saat panel notifikasi dibuka, bar dicoba ditampilkan lagi
+  (sakelar "Tampilkan bar saat panel notifikasi dibuka", bawaan nyala);
+  di sebagian HP panel sistem tetap menampilkan bar bawaan — terkonfirmasi
+  di iQOO 15R pemilik, itu batas lapisan jendela sistem, bukan pengaturan
+  yang salah. Sakelar master tampil/sembunyi di app.
 - **Premium (struktur saja)**: karakter/tema Premium di versi komersial
   menampilkan dialog jujur "tonton iklan sukarela atau beli sekali — segera".
   Belum ada SDK iklan/IAP asli di build manual ini; tidak ada iklan atau

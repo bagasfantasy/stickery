@@ -50,8 +50,8 @@ public class TestNotif {
         }
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(CHANNEL,
-                    "Tes ikon Stickery", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("Notifikasi tes untuk ikon di bar Stickery");
+                    I18n.t(c, "Tes ikon Stickery"), NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(I18n.t(c, "Notifikasi tes untuk ikon di bar Stickery"));
             nm.createNotificationChannel(ch);
         }
         int iconId = c.getResources().getIdentifier("ic_stat_test",
@@ -65,8 +65,8 @@ public class TestNotif {
                 : new Notification.Builder(c);
         b.setSmallIcon(iconId != 0 ? iconId
                         : android.R.drawable.stat_notify_chat)
-                .setContentTitle("Tes ikon Stickery")
-                .setContentText("Ikon ini harus muncul di bar Stickery")
+                .setContentTitle(I18n.t(c, "Tes ikon Stickery"))
+                .setContentText(I18n.t(c, "Ikon ini harus muncul di bar Stickery"))
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .setAutoCancel(false);

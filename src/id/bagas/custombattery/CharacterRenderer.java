@@ -486,13 +486,19 @@ public class CharacterRenderer {
     }
 
     // ---------- ikon sistem: sinyal & Wi-Fi (geometri ala status bar stok) ----------
-    /** 4 bar naik di dalam kotak ikon h: tinggi visual 0,72h,
-     *  alas di cy+0,36h sejajar titik Wi-Fi. */
+    // Kotak optik bersama: kedua ikon tepat dari cy-0,36h sampai
+    // cy+0,36h (tinggi visual sama 0,72h, tengah sama di cy,
+    // alas sama). Sebelumnya Wi-Fi lebih pendek dan bergeser
+    // vertikal dari sinyal sehingga terlihat tidak sejajar.
+    private static final float ICON_OPTICAL_HALF = 0.36f;
+
+    /** 4 bar naik: bar tertinggi menyentuh tepi atas kotak optik,
+     *  alas semua bar di tepi bawahnya. */
     public void drawSignalIcon(Canvas canvas, float right, float cy, float h,
                                int color, int level) {
         float barW = h * 0.13f;
         float gap = h * 0.087f;
-        float base = cy + h * 0.36f;
+        float base = cy + h * ICON_OPTICAL_HALF;
         float left = right - signalIconWidth(h);
         p.setStyle(Paint.Style.FILL);
         p.setColor(color);
@@ -510,30 +516,35 @@ public class CharacterRenderer {
 
     public static float signalIconWidth(float h) { return h * 0.78f; }
 
-    /** 3 busur konsentris + titik di kotak ikon h yang sama:
-     *  tinggi visual ~0,69h, titik sejajar alas sinyal. */
+    /** 3 busur konsentris + titik di kotak optik yang sama dengan
+     *  sinyal: tepi luar busur teratas (termasuk ketebalan garis)
+     *  menyentuh cy-0,36h dan tepi bawah titik menyentuh alas
+     *  cy+0,36h, jadi tinggi, tengah, dan alasnya sejajar sinyal. */
     public void drawWifiIcon(Canvas canvas, float right, float cy, float h,
                              int color, int level) {
         float cx = right - wifiIconWidth(h) / 2f;
-        float dotY = cy + h * 0.40f;
+        float stroke = h * 0.11f;
+        float dotR = h * 0.075f;
+        float dotY = cy + h * ICON_OPTICAL_HALF - dotR;
+        float outerR = h * (2f * ICON_OPTICAL_HALF) - dotR - stroke / 2f;
         p.setColor(color);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(h * 0.11f);
+        p.setStrokeWidth(stroke);
         p.setStrokeCap(Paint.Cap.ROUND);
-        float[] radii = {0.24f, 0.40f, 0.56f};
+        float[] radii = {outerR * 0.43f, outerR * 0.715f, outerR};
         for (int i = 0; i < 3; i++) {
             p.setAlpha(level < 0 ? 90 : (level > i ? 255 : 89));
-            float r = h * radii[i];
+            float r = radii[i];
             canvas.drawArc(new RectF(cx - r, dotY - r, cx + r, dotY + r),
                     225, 90, false, p);
         }
         p.setStyle(Paint.Style.FILL);
         p.setAlpha(level < 0 ? 90 : 255);
-        canvas.drawCircle(cx, dotY, h * 0.075f, p);
+        canvas.drawCircle(cx, dotY, dotR, p);
         p.setAlpha(255);
     }
 
-    public static float wifiIconWidth(float h) { return h * 0.88f; }
+    public static float wifiIconWidth(float h) { return h * 0.92f; }
 
     static int lighten(int color, float f) {
         return Color.rgb(

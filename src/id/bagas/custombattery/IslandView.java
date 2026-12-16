@@ -106,11 +106,11 @@ public class IslandView extends View {
             p.setTypeface(Fonts.bold(c));
             p.setTextSize(dp(13));
             p.setTextAlign(Paint.Align.LEFT);
-            String label = shownText;
+            String label = I18n.t(c, shownText);
             float maxW = Math.max(dp(24), w - ix - dp(44));
             while (label.length() > 3 && p.measureText(label) > maxW)
                 label = label.substring(0, label.length() - 1);
-            if (!label.equals(shownText)) label = label + "\u2026";
+            if (!label.equals(I18n.t(c, shownText))) label = label + "\u2026";
             canvas.drawText(label, ix, h / 2f - (p.descent() + p.ascent()) / 2f, p);
         }
 

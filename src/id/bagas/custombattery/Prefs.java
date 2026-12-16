@@ -13,6 +13,15 @@ public class Prefs {
         return c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
     }
 
+    /** Bahasa antarmuka: "id" (bawaan) atau "en". */
+    public static String language(Context c) {
+        String v = sp(c).getString("language", "id");
+        return "en".equals(v) ? "en" : "id";
+    }
+    public static void saveLanguage(Context c, String v) {
+        sp(c).edit().putString("language", "en".equals(v) ? "en" : "id").apply();
+    }
+
     /** Flavor personal: semua premium terbuka, tanpa kunci. */
     public static boolean isPersonal(Context c) {
         return c.getPackageName().endsWith(".personal");
@@ -232,8 +241,12 @@ public class Prefs {
     } // persen
     public static int offsetX(Context c) { return sp(c).getInt("offsetX2", 0); }
     public static int offsetY(Context c) { return sp(c).getInt("offsetY2", 0); }
-    public static int marginLeft(Context c) { return sp(c).getInt("marginLeft", 14); }
-    public static int marginRight(Context c) { return sp(c).getInt("marginRight", 10); }
+    public static int marginLeft(Context c) {
+        return Math.max(0, Math.min(32, sp(c).getInt("marginLeft", 14)));
+    }
+    public static int marginRight(Context c) {
+        return Math.max(0, Math.min(32, sp(c).getInt("marginRight", 10)));
+    }
     /** Opasitas latar bar 55..100 persen. Default 100 (v4.5, permintaan
      *  pemilik): latar solid, ikon sistem di bawahnya tidak mengintip.
      *  Slider tetap bisa diturunkan; makin rendah makin tembus wallpaper
@@ -340,6 +353,13 @@ public class Prefs {
         sp(c).edit().putBoolean("disclosureConsent", v).apply();
     }
     public static boolean autoHide(Context c) { return sp(c).getBoolean("autoHide", true); }
+    /** Bar tampil saat panel notifikasi dibuka (bawaan: ya). */
+    public static boolean showInShade(Context c) {
+        return sp(c).getBoolean("showInShade", true);
+    }
+    public static void saveShowInShade(Context c, boolean v) {
+        sp(c).edit().putBoolean("showInShade", v).apply();
+    }
     public static void saveAutoHide(Context c, boolean v) {
         sp(c).edit().putBoolean("autoHide", v).apply();
     }
@@ -360,7 +380,15 @@ public class Prefs {
     /** Sembunyi di aplikasi game (kategori CATEGORY_GAME), walau game-nya
      *  tidak fullscreen immersive (mis. game portrait di bawah status bar). */
     public static boolean autoHideGame(Context c) {
-        return sp(c).getBoolean("autoHideGame", true);
+        SharedPreferences sp = sp(c);
+        // Migrasi v5.3 sekali: pastikan sembunyi di game NYALA
+        // (deteksi game portrait diperkuat, toggle lama bisa saja mati).
+        if (!sp.getBoolean("autoHideGameV53", false)) {
+            sp.edit().putBoolean("autoHideGameV53", true)
+                    .putBoolean("autoHideGame", true).apply();
+            return true;
+        }
+        return sp.getBoolean("autoHideGame", true);
     }
     public static void saveAutoHideGame(Context c, boolean v) {
         sp(c).edit().putBoolean("autoHideGame", v).apply();

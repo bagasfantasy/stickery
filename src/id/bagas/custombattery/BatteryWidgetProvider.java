@@ -114,7 +114,7 @@ public class BatteryWidgetProvider extends AppWidgetProvider {
         p.setColor(battery.charging ? Color.parseColor("#0B7A43") : theme.fg);
         String status = battery.percent >= 100 && battery.charging ? "Penuh"
                 : battery.charging ? "Mengisi daya" : "Stickery";
-        canvas.drawText(status, w / 2f, 394f, p);
+        canvas.drawText(I18n.t(c, status), w / 2f, 394f, p);
         return out;
     }
 }
