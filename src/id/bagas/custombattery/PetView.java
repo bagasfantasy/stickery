@@ -118,7 +118,21 @@ public class PetView extends View {
             petId = id;
             for (Bitmap b : frames.values()) if (b != null) b.recycle();
             frames.clear();
-            for (String pose : POSES) frames.put(pose, load(id, pose));
+            if (CustomPets.isCustom(id)) {
+                // pet gambar sendiri: satu pose untuk semua state;
+                // gerakannya bob/miring/squash di onDraw
+                Bitmap b = CustomPets.load(getContext(), id);
+                if (b == null) { // file hilang: fallback kucing realistis
+                    id = "realcat";
+                    Prefs.savePetId(getContext(), id);
+                    for (String pose : POSES) frames.put(pose, load(id, pose));
+                } else {
+                    frames.put("idle", b);
+                }
+                petId = id;
+            } else {
+                for (String pose : POSES) frames.put(pose, load(id, pose));
+            }
             state = IDLE;
             stateUntil = SystemClock.uptimeMillis() + 2500;
             lastInteract = SystemClock.uptimeMillis();
@@ -395,15 +409,24 @@ public class PetView extends View {
             // miring mengikuti arah diagonal (naik/turun lereng)
             canvas.rotate((float) (Math.sin(ph) * 1.6f)
                     + moveDY * 9f, size / 2f, size * 0.85f);
+            if (CustomPets.isCustom(petId)) {
+                // satu pose: squash-stretch halus dari alas supaya
+                // langkah terasa walau kaki tidak berganti frame
+                float sq = (float) Math.sin(ph * 2);
+                canvas.scale(1f + sq * 0.03f, 1f - sq * 0.04f,
+                        size / 2f, size);
+            }
         }
-        boolean flip = dir < 0 && (state == WALK || state == FALL
-                || state == CLIMB);
+        // foto sendiri tidak dicerminkan (teks/wajah tidak terbalik)
+        boolean flip = !CustomPets.isCustom(petId) && dir < 0
+                && (state == WALK || state == FALL || state == CLIMB);
         if (state == CLIMB && frames.get("climb1") == null) {
             // Pet chibi menghadap depan: manjat tegak menghadap penonton
             // (rotasi +-90 membuat kepala menyamping/terbalik, bug
             // screenshot Pikachu). Cermin sesuai dinding + goyang kecil
             // mengikuti fase langkah.
-            if (dir < 0) canvas.scale(-1, 1, size / 2f, size / 2f);
+            if (dir < 0 && !CustomPets.isCustom(petId))
+                canvas.scale(-1, 1, size / 2f, size / 2f);
             double ph = walkDist / Math.max(1f, petSizePx() * 0.72f)
                     * Math.PI * 2;
             canvas.translate((float) (Math.sin(ph) * size * 0.02f * dir),

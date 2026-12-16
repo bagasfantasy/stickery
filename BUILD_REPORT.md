@@ -788,3 +788,42 @@ APK apksigner v2+v3, dex inti lengkap, sdk 26/target 34:
 Komersial scan pokemon/pikachu/gundam/ghibli/crypto/bitcoin NONE,
 0 aset personal. Preview preview/about-v48.png (mockup PIL).
 Belum teruji di iQOO 15R.
+
+## v4.9 (versionCode 34)
+Chip Gundam mecha V-fin + Ghibli roh payung daun + Milikku folder +
+Flat lapisan datar (hash matching, nama personal tidak di komersial);
+panel Beranda strip bar asli skala 2x via drawBar bersama (skala
+seragam acuan 28dp, reservasi ruang sama, tanpa overlap); tombol
+Impor Stiker Beranda + atas Karakter + tile impor pertama semua
+kategori grid.
+APK apksigner v2+v3, dex inti lengkap, sdk 26/target 34:
+- commercial-v34 3.792.646 B sha256 dc7be8b8...
+- personal-v34 4.815.140 B sha256 cc35eff8..., zip 4.747.929 B.
+Komersial scan dex+aset pokemon/pikachu/eevee/greninja/squirtle/
+charmander/cinderace/gundam/ghibli/ponyo/calcifer/kiki/kaonashi/
+totoro/crypto/bitcoin/ethereum/solana NONE, 0 aset personal.
+Preview preview/chips-v49.png + preview/panel-preview-v49.png
+(mockup PIL). Belum teruji di iQOO 15R.
+
+## v5.0 (versionCode 35)
+Impor transparan (flood-fill putih, migrasi file lama, tanpa kotak
+putih renderer) + reservasi drawBar (kanan dulu, notif dibatasi +
+overflow, wifi/sinyal selalu dipesan, unit menyusut proporsional).
+APK v35 kedua flavor apksigner v2+v3 OK, komersial scan NONE.
+Preview preview/import-preview-v50.png (mockup PIL + simulasi
+flood-fill, alpha 0..255 terverifikasi). Belum teruji di iQOO 15R.
+
+## v5.1 (versionCode 36)
+Custom pet dari gambar pengguna: CustomPets + Stickers.processPet
+(flood-fill latar terang, PNG transparan 512 anchor bawah), picker
+Petku multi + hapus tekan lama, perilaku satu pose bob/tilt/squash.
+APK v36 apksigner v2+v3 OK, komersial scan NONE, 0 aset personal.
+Preview preview/custom-pet-v51.png (mockup PIL). Belum teruji iQOO.
+
+## v5.2 (versionCode 37)
+Dropdown info infoDropdown() (chevron › diputar, ripple, tertutup
+default): Pet "Tips gambar pet terbaik" 8 poin + Karakter "Tips
+impor stiker terbaik" 5 poin.
+APK v37 apksigner v2+v3 OK, dex inti lengkap, komersial scan NONE.
+Preview preview/pet-tips-dropdown-v52.png (mockup PIL).
+Belum teruji iQOO.

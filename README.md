@@ -500,3 +500,54 @@ catatan privasi (aksesibilitas hanya menggambar bar, notifikasi hanya
 ikon, isi tidak dibaca/disimpan, tidak mengirim data), kredit font
 Baloo 2 SIL OFL 1.1. Tanpa tautan kontak/GitHub palsu.
 Preview: preview/about-v48.png.
+
+## v4.9 (versionCode 34) — ikon chip sesuai + panel pratinjau skala asli + impor mudah
+- Chip kategori: Gundam kini kepala mecha generik antena V-fin (sebelumnya
+  jatuh ke bintang generik), Ghibli roh hutan berpayung daun (sebelumnya
+  daun polos), Milikku folder stiker (sebelumnya bintang), Flat lapisan
+  bentuk datar. Semua/A paw, Chibi wajah kucing, 3D kubus, Pokemon bola,
+  Crypto koin B, Favorit hati sudah sesuai dan dipertahankan. Kode bersama
+  hanya memakai hash kategori, nama personal tidak masuk APK komersial.
+- Panel pratinjau besar Beranda: strip status bar asli skala 2x (56dp)
+  digambar layout drawBar yang sama dengan bar perangkat/Tema/preset
+  (skala seragam dari acuan 28dp), jadi jam/ikon notifikasi/wifi/sinyal/
+  unit proporsional dan tidak tumpang tindih. Panel lama (ikon 20dp +
+  unit 62% panel) dihapus.
+- Impor stiker: tombol "＋ Impor Stiker" di Beranda dekat Pilihan Stiker
+  dan di atas halaman Karakter, plus tile Impor Stiker selalu pertama di
+  grid semua kategori; semuanya langsung membuka pemilih gambar.
+- Preview: preview/chips-v49.png, preview/panel-preview-v49.png.
+
+## v5.0 (versionCode 35) — impor transparan + pratinjau tidak tumpang tindih
+- Impor stiker: alpha PNG dipertahankan; gambar opak berlatar putih
+  dibersihkan flood-fill dari tepi (putih di dalam subjek aman),
+  trim + kanvas transparan 384px, simpan PNG. Stiker lama berlatar
+  putih dimigrasi sekali saat dimuat. Kotak/squircle putih di
+  belakang stiker impor dihapus dari renderer.
+- Bar/pratinjau: sisi kanan (unit terukur + wifi + sinyal) dipesan
+  dulu; ikon notifikasi dibatasi sisa ruang + titik overflow;
+  margin kalibrasi dibatasi di pratinjau berskala; strip panel
+  Beranda 44dp. Unit menyusut proporsional di bar sempit.
+- Preview: preview/import-preview-v50.png.
+
+## v5.1 (versionCode 36) — pet dari gambar sendiri
+- Halaman Pet: tombol "＋ Pet dari gambar sendiri" (mis. foto idol).
+  Alpha dipertahankan; latar putih/terang dibuang flood-fill dari
+  tepi; trim + PNG transparan 512px anchor bawah, tersimpan lokal
+  files/custompets (tidak dibundel, tidak dikirim).
+- Picker: Petku, Petku 2, dst (beberapa pet kustom), tekan lama
+  untuk hapus (file galeri asli aman). Satu pose: jalan 8 arah
+  bob/miring/squash, manjat tegak, tidur Zzz, ketuk lompat,
+  seret/lempar, mode hantu + Pet muncul di. Foto tidak dicerminkan.
+- Preview: preview/custom-pet-v51.png.
+
+## v5.2 (versionCode 37) — dropdown tips gambar pet
+- Halaman Pet: dropdown "Tips gambar pet terbaik" di bawah tombol
+  Pet dari gambar sendiri (chevron buka/tutup, tertutup default):
+  PNG transparan terbaik, latar putih/terang polos paling bersih,
+  latar ramai potongan terbatas, seluruh badan, foto tidak
+  dicerminkan, gambar tersimpan lokal tidak dikirim, hak cipta
+  tanggung jawab pengguna, tekan lama Petku untuk hapus.
+- Halaman Karakter: dropdown sama "Tips impor stiker terbaik"
+  di bawah tombol Impor Stiker.
+- Preview: preview/pet-tips-dropdown-v52.png.

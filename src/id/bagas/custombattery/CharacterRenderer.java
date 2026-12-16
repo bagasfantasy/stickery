@@ -465,27 +465,16 @@ public class CharacterRenderer {
         canvas.drawPath(star, p);
     }
 
-    /** Stiker impor: mask squircle + outline putih + tinta, anchor sama. */
+    /** Stiker impor transparan: digambar apa adanya seperti karakter
+     *  bawaan (isi alpha dipaskan kotak, aspek utuh). TIDAK ada kotak/
+     *  squircle putih di belakangnya (regresi v4.9: alpha tertutup). */
     private void drawCustomSticker(Canvas canvas, Bitmap bmp, float cx, float cy, float r) {
-        RectF rect = new RectF(cx - r, cy - r, cx + r, cy + r);
-        float corner = r * 0.58f;
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(Color.WHITE);
-        p.setShadowLayer(r * 0.12f, 0, r * 0.05f, Color.argb(60, 0, 0, 0));
-        RectF outline = new RectF(rect.left - r * 0.11f, rect.top - r * 0.11f,
-                rect.right + r * 0.11f, rect.bottom + r * 0.11f);
-        canvas.drawRoundRect(outline, corner, corner, p);
-        p.clearShadowLayer();
-        strokeRoundRect(canvas, outline, corner, r * 0.07f);
-        canvas.save();
-        Path clip = new Path();
-        clip.addRoundRect(rect, corner, corner, Path.Direction.CW);
-        canvas.clipPath(clip);
-        float scale = Math.max(rect.width() / bmp.getWidth(), rect.height() / bmp.getHeight());
-        float dw = bmp.getWidth() * scale, dh = bmp.getHeight() * scale;
-        RectF dst = new RectF(cx - dw / 2, cy - dh / 2, cx + dw / 2, cy + dh / 2);
-        canvas.drawBitmap(bmp, null, dst, bmpPaint);
-        canvas.restore();
+        Rect src = contentRect(bmp);
+        float scale = Math.min(r * 2f / src.width(), r * 2f / src.height());
+        float dw = src.width() * scale, dh = src.height() * scale;
+        RectF dst = new RectF(cx - dw / 2f, cy - dh / 2f,
+                cx + dw / 2f, cy + dh / 2f);
+        canvas.drawBitmap(bmp, src, dst, bmpPaint);
     }
 
     private void strokeRoundRect(Canvas canvas, RectF rect, float radius, float inkW) {

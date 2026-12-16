@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ_IMPORT = 41;
     private static final int REQ_POST_NOTIF = 42;
+    private static final int REQ_IMPORT_PET = 43;
 
     // Palet: krem hangat, tinta, satu primary hijau baterai, aksen koral.
     private static final int BG = Color.parseColor("#FFFBF3");
@@ -505,6 +506,13 @@ public class MainActivity extends Activity {
         gridHead.addView(seeAll);
         col.addView(gridHead);
 
+        Button berandaImport = importButton();
+        LinearLayout.LayoutParams biLp = matchWrap();
+        biLp.height = dp(52);
+        biLp.topMargin = dp(4);
+        biLp.bottomMargin = dp(6);
+        col.addView(berandaImport, biLp);
+
         berandaGrid = new GridLayout(this);
         berandaGrid.setColumnCount(3);
         col.addView(berandaGrid);
@@ -601,6 +609,78 @@ public class MainActivity extends Activity {
             lp.setMargins(dp(5), dp(5), dp(5), dp(5));
             petGrid.addView(tile, lp);
         }
+        // Pet dari gambar sendiri (Petku): tersimpan lokal, tekan lama hapus
+        java.util.List<java.io.File> customs = CustomPets.list(this);
+        for (int i = 0; i < customs.size(); i++) {
+            final String id = CustomPets.idOf(customs.get(i));
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER_HORIZONTAL);
+            tile.setPadding(dp(8), dp(10), dp(8), dp(10));
+            boolean sel = id.equals(selected);
+            tile.setBackground(gradient(
+                    PASTELS[(petIds.length + i) % PASTELS.length],
+                    Color.WHITE, 18));
+            if (sel) {
+                GradientDrawable ring = new GradientDrawable();
+                ring.setCornerRadius(dp(18));
+                ring.setColor(Color.TRANSPARENT);
+                ring.setStroke(dp(3), PRIMARY);
+                tile.setForeground(ring);
+            }
+            ImageView img = new ImageView(this);
+            img.setImageBitmap(CustomPets.load(this, id));
+            tile.addView(img, new LinearLayout.LayoutParams(dp(92), dp(92)));
+            tile.addView(label(i == 0 ? "Petku" : "Petku " + (i + 1),
+                    14, INK, true));
+            tile.addView(label(sel ? "Dipakai" : "Ketuk untuk pakai",
+                    12, sel ? PRIMARY : MUTED, sel));
+            tile.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    hapticConfirm(v);
+                    Prefs.savePetId(MainActivity.this, id);
+                    if (!Prefs.petEnabled(MainActivity.this))
+                        Prefs.savePetEnabled(MainActivity.this, true);
+                    buildPetGrid();
+                    refreshAll();
+                }
+            });
+            tile.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override public boolean onLongClick(View v) {
+                    hapticConfirm(v);
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Hapus pet ini?")
+                            .setMessage("Gambar pet dari galerimu dihapus "
+                                    + "dari aplikasi. File aslinya di "
+                                    + "galeri tidak ikut terhapus.")
+                            .setNegativeButton("Batal", null)
+                            .setPositiveButton("Hapus",
+                                    new DialogInterface.OnClickListener() {
+                                @Override public void onClick(
+                                        DialogInterface d, int w) {
+                                    CustomPets.delete(
+                                            MainActivity.this, id);
+                                    if (id.equals(Prefs.petId(
+                                            MainActivity.this)))
+                                        Prefs.savePetId(
+                                                MainActivity.this, "realcat");
+                                    buildPetGrid();
+                                    refreshAll();
+                                    Toast.makeText(MainActivity.this,
+                                            "Pet dihapus",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            }).show();
+                    return true;
+                }
+            });
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                    GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                    GridLayout.spec(GridLayout.UNDEFINED, 1f));
+            lp.width = 0;
+            lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+            petGrid.addView(tile, lp);
+        }
     }
 
     private View buildPet() {
@@ -645,6 +725,34 @@ public class MainActivity extends Activity {
         col.addView(mainCard);
 
         col.addView(sectionTitle("Pilih pet"));
+        Button customPetBtn = secondaryButton(
+                "\uFF0B  Pet dari gambar sendiri");
+        customPetBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hapticTap(v);
+                pickCustomPet();
+            }
+        });
+        LinearLayout.LayoutParams cpLp = matchWrap();
+        cpLp.height = dp(52);
+        cpLp.bottomMargin = dp(6);
+        col.addView(customPetBtn, cpLp);
+        col.addView(infoDropdown("Tips gambar pet terbaik", new String[]{
+                "PNG transparan hasilnya paling bagus dan bersih.",
+                "Latar putih atau terang polos paling mudah dibuang "
+                        + "otomatis.",
+                "Latar ramai atau berwarna mirip subjek: hasil potongnya "
+                        + "terbatas, bisa ada sisa latar.",
+                "Pilih gambar seluruh badan supaya pet terlihat utuh "
+                        + "saat jalan dan manjat.",
+                "Foto tidak dicerminkan, jadi wajah dan teks di gambar "
+                        + "tidak terbalik.",
+                "Gambar hanya tersimpan di HP ini, tidak dikirim ke "
+                        + "mana pun.",
+                "Gunakan gambar yang kamu punya haknya; soal hak cipta "
+                        + "gambar pilihanmu adalah tanggung jawabmu.",
+                "Tekan lama Petku untuk menghapusnya dari aplikasi."
+        }));
         petGrid = new GridLayout(this);
         petGrid.setColumnCount(2);
         col.addView(petGrid);
@@ -761,6 +869,28 @@ public class MainActivity extends Activity {
         ScrollView scroll = pageScroll(col);
         col.addView(label("Karakter", 23, INK, true));
 
+        Button karakterImport = importButton();
+        LinearLayout.LayoutParams kiLp = matchWrap();
+        kiLp.height = dp(52);
+        kiLp.topMargin = dp(12);
+        col.addView(karakterImport, kiLp);
+        LinearLayout.LayoutParams kiTipLp = matchWrap();
+        kiTipLp.topMargin = dp(8);
+        View importTips = infoDropdown("Tips impor stiker terbaik",
+                new String[]{
+                "PNG transparan hasilnya paling bagus dan bersih.",
+                "Latar putih atau terang polos dibuang otomatis; "
+                        + "latar ramai hasil potongnya terbatas.",
+                "Pilih gambar subjek utuh supaya menyatu bagus dengan "
+                        + "baterai di bar.",
+                "Gambar hanya tersimpan di HP ini, tidak dikirim ke "
+                        + "mana pun.",
+                "Gunakan gambar yang kamu punya haknya; soal hak cipta "
+                        + "gambar pilihanmu adalah tanggung jawabmu."
+        });
+        importTips.setLayoutParams(kiTipLp);
+        col.addView(importTips);
+
         EditText search = new EditText(this);
         searchField = search;
         search.setHint("Cari nama stiker");
@@ -801,14 +931,6 @@ public class MainActivity extends Activity {
         undoRow.setVisibility(View.GONE);
         col.addView(undoRow);
 
-        Button importBtn = secondaryButton("Impor stiker");
-        importBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { pickSticker(); }
-        });
-        LinearLayout.LayoutParams ibLp = matchWrap();
-        ibLp.height = dp(52);
-        ibLp.topMargin = dp(12);
-        col.addView(importBtn, ibLp);
         TextView note = label("Tersimpan lokal di HP ini. Tahan stiker untuk menghapus.",
                 12, MUTED, false);
         note.setPadding(0, dp(6), 0, 0);
@@ -1328,7 +1450,7 @@ public class MainActivity extends Activity {
         atLp.leftMargin = dp(14);
         aboutTitles.setLayoutParams(atLp);
         aboutTitles.addView(label("Stickery: Stiker Baterai", 19, INK, true));
-        TextView aboutVer = label("Versi 4.8"
+        TextView aboutVer = label("Versi 5.2"
                 + (Prefs.isPersonal(this) ? " · edisi personal" : ""),
                 13, PRIMARY, true);
         aboutVer.setPadding(0, dp(2), 0, 0);
@@ -1518,6 +1640,11 @@ public class MainActivity extends Activity {
         int index = 0;
         int shown = 0;
 
+        if (query.isEmpty() && shown < limit) {
+            grid.addView(importTile(cellWidth));
+            shown++;
+            index++;
+        }
         boolean showCustom = activeCategory.equals("Semua")
                 || activeCategory.equals("Milikku") || activeCategory.equals("Favorit");
         if (showCustom) {
@@ -1526,7 +1653,7 @@ public class MainActivity extends Activity {
                 String key = "custom:" + Stickers.idOf(f);
                 if (activeCategory.equals("Favorit") && !favs.contains(key)) continue;
                 if (!query.isEmpty() && !"stikerku".contains(query)) continue;
-                Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
+                Bitmap bmp = Stickers.loadProcessed(f);
                 grid.addView(cell(cellWidth, null, bmp, "Stikerku", "Milikku", key,
                         key.equals(sel), favs.contains(key), false, index++, f));
                 shown++;
@@ -1548,11 +1675,13 @@ public class MainActivity extends Activity {
                 shown++;
             }
         }
-        if (grid.getChildCount() == 0) {
+        if (shown == 0 || (shown == 1 && query.isEmpty()
+                && (activeCategory.equals("Milikku")
+                || activeCategory.equals("Favorit")))) {
             TextView empty = label(!query.isEmpty()
                     ? "Tidak ada stiker bernama itu."
                     : activeCategory.equals("Milikku")
-                    ? "Belum ada stiker. Impor lewat tombol di bawah."
+                    ? "Belum ada stiker. Ketuk tile Impor Stiker di atas."
                     : "Belum ada favorit. Ketuk hati untuk menambah.",
                     14, MUTED, false);
             empty.setPadding(0, dp(12), 0, dp(12));
@@ -1829,6 +1958,63 @@ public class MainActivity extends Activity {
         pressable(row);
         row.setOnClickListener(listener);
         return row;
+    }
+
+
+    /** Dropdown info: ketuk judul untuk buka/tutup isi tips. */
+    private View infoDropdown(String title, String[] bullets) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = gradient(Color.parseColor("#FFFBF3"), SURFACE, 16);
+        bg.setStroke(dp(1), DIVIDER);
+        box.setBackground(bg);
+        box.setElevation(dp(2));
+        final LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), 0, dp(16), dp(12));
+        content.setVisibility(View.GONE);
+        for (String b : bullets) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(0, dp(5), 0, 0);
+            TextView dot = label("\u25CF", 8, PRIMARY, true);
+            dot.setPadding(0, dp(4), dp(10), 0);
+            row.addView(dot);
+            TextView t = label(b, 13, MUTED, false);
+            t.setLineSpacing(0, 1.15f);
+            row.addView(t, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            content.addView(row);
+        }
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setMinimumHeight(dp(52));
+        head.setPadding(dp(16), dp(4), dp(12), dp(4));
+        head.addView(label(title, 14, INK, true),
+                new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView chevron = label("\u203A", 24, PRIMARY, true);
+        chevron.setRotation(90);
+        chevron.setGravity(Gravity.CENTER);
+        chevron.setMinWidth(dp(40));
+        head.addView(chevron);
+        head.setContentDescription(title + ", ketuk untuk membuka tips");
+        pressable(head);
+        head.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hapticTap(v);
+                boolean open = content.getVisibility() != View.VISIBLE;
+                content.setVisibility(open ? View.VISIBLE : View.GONE);
+                chevron.setRotation(open ? -90 : 90);
+            }
+        });
+        box.addView(head);
+        box.addView(content);
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.bottomMargin = dp(10);
+        box.setLayoutParams(lp);
+        return box;
     }
 
     // ============================================================ dialog & aksi
@@ -2227,6 +2413,61 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    /** Tombol impor jelas yang langsung membuka pemilih gambar. */
+    private Button importButton() {
+        Button b = secondaryButton("\uFF0B  Impor Stiker");
+        b.setContentDescription("Impor stiker dari galeri");
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hapticTap(v);
+                pickSticker();
+            }
+        });
+        return b;
+    }
+
+    /** Tile impor selalu pertama di grid, semua kategori, supaya
+     *  tidak perlu scroll ke bawah tab Semua untuk menemukannya. */
+    private View importTile(int width) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setPadding(dp(7), dp(7), dp(7), dp(8));
+        GradientDrawable bg = gradient(Color.parseColor("#EAF6EE"),
+                Color.parseColor("#D9F2E2"), 18);
+        bg.setStroke(dp(2), PRIMARY);
+        tile.setBackground(ripple(bg));
+        tile.setElevation(dp(3));
+        tile.setContentDescription("Impor stiker dari galeri");
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = width - dp(8);
+        lp.height = LinearLayout.LayoutParams.WRAP_CONTENT;
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        tile.setLayoutParams(lp);
+
+        FrameLayout stage = new FrameLayout(this);
+        stage.setBackground(gradient(Color.WHITE,
+                Color.parseColor("#EAF6EE"), 14));
+        TextView plus = label("\uFF0B", 40, PRIMARY, true);
+        plus.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams plusLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT);
+        plusLp.gravity = Gravity.CENTER;
+        stage.addView(plus, plusLp);
+        tile.addView(stage, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(86)));
+
+        tile.addView(label("Impor Stiker", 15, PRIMARY, true));
+        tile.addView(label("Dari galeri", 12, MUTED, false));
+        tile.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                hapticTap(v);
+                pickSticker();
+            }
+        });
+        return tile;
+    }
+
     private void pickSticker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -2234,10 +2475,18 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, REQ_IMPORT);
     }
 
+    private void pickCustomPet() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        startActivityForResult(intent, REQ_IMPORT_PET);
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_IMPORT || resultCode != RESULT_OK || data == null
+        if ((requestCode != REQ_IMPORT && requestCode != REQ_IMPORT_PET)
+                || resultCode != RESULT_OK || data == null
                 || data.getData() == null) return;
         Uri uri = data.getData();
         try {
@@ -2245,13 +2494,23 @@ public class MainActivity extends Activity {
             Bitmap src = BitmapFactory.decodeStream(in);
             if (in != null) in.close();
             if (src == null) throw new Exception("gambar tidak terbaca");
+            if (requestCode == REQ_IMPORT_PET) {
+                String petId = CustomPets.saveProcessed(this, src);
+                Prefs.savePetId(this, petId);
+                if (!Prefs.petEnabled(this)) Prefs.savePetEnabled(this, true);
+                buildPetGrid();
+                refreshAll();
+                Toast.makeText(this, "Petku ditambahkan",
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
             String id = Stickers.saveProcessed(this, src);
             activeCategory = "Semua";
             buildChips();
             select("custom:" + id);
             Toast.makeText(this, "Stiker ditambahkan", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(this, "Gagal impor stiker: " + e.getMessage(),
+            Toast.makeText(this, "Gagal impor gambar: " + e.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
     }
