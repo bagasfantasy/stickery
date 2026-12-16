@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Menggambar status bar custom bertema (jam, Wi-Fi, sinyal, dan ikon baterai berkarakter) di atas status bar sistem, dan menyembunyikannya saat fullscreen, panel notifikasi terbuka, dan lock screen. Layanan ini tidak membaca isi layar dan tidak mengirim data apa pun.</string>
+    <string name="accessibility_label">Stickery — status bar bertema</string>
+    <string name="notification_label">Stickery — ikon notifikasi di bar</string>
+    <string name="widget_description">Karakter stiker dan persen baterai di layar utama</string>
+</resources>

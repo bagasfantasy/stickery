@@ -1,0 +1,14 @@
+# personal flavor: copyrighted stickers, never publish
+assets-personal/
+src-personal/
+flavors/
+# build outputs & toolchain
+build/
+release/
+tools/
+preview/
+*.apk
+*.zip
+# signing keys
+*.keystore
+*.jks
