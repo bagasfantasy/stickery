@@ -904,11 +904,11 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) {
                 hapticConfirm(v);
                 Prefs.sp(MainActivity.this).edit()
-                        .putInt("clockSize", 11)
+                        .putInt("clockSize", 12)
                         .putInt("notifIconSize", 10)
                         .putInt("wifiIconSize", 10)
-                        .putInt("iconScale", 68)
-                        .putInt("iconGap", 5).apply();
+                        .putInt("iconScale", 76)
+                        .putInt("iconGap", 6).apply();
                 syncSliders();
                 refreshPreviews();
                 Toast.makeText(MainActivity.this,
@@ -1314,14 +1314,58 @@ public class MainActivity extends Activity {
 
         col.addView(sectionTitle("Tentang"));
         LinearLayout aboutCard = card();
-        aboutCard.addView(label("Stickery v4.7"
-                + (Prefs.isPersonal(this) ? " · edisi personal" : ""), 14, INK, false));
-        TextView aboutNote = label("Bar digambar lewat layanan Aksesibilitas. "
-                + "Tidak membaca isi layar, tidak mengirim data. "
-                + "Font Baloo 2, lisensi SIL Open Font License 1.1.",
-                12, MUTED, false);
-        aboutNote.setPadding(0, dp(4), 0, 0);
-        aboutCard.addView(aboutNote);
+        // Kepala: logo Flat A + nama + versi + pembuat.
+        LinearLayout aboutHead = new LinearLayout(this);
+        aboutHead.setOrientation(LinearLayout.HORIZONTAL);
+        aboutHead.setGravity(Gravity.CENTER_VERTICAL);
+        LogoView aboutLogo = new LogoView(this);
+        aboutHead.addView(aboutLogo,
+                new LinearLayout.LayoutParams(dp(64), dp(64)));
+        LinearLayout aboutTitles = new LinearLayout(this);
+        aboutTitles.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams atLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        atLp.leftMargin = dp(14);
+        aboutTitles.setLayoutParams(atLp);
+        aboutTitles.addView(label("Stickery: Stiker Baterai", 19, INK, true));
+        TextView aboutVer = label("Versi 4.8"
+                + (Prefs.isPersonal(this) ? " · edisi personal" : ""),
+                13, PRIMARY, true);
+        aboutVer.setPadding(0, dp(2), 0, 0);
+        aboutTitles.addView(aboutVer);
+        TextView aboutCreator = label("oleh bgsfntsy", 13, MUTED, false);
+        aboutCreator.setPadding(0, dp(1), 0, 0);
+        aboutTitles.addView(aboutCreator);
+        aboutHead.addView(aboutTitles);
+        aboutCard.addView(aboutHead);
+        TextView aboutDesc = label("Status bar bertema dengan karakter "
+                + "stiker yang menyatu dengan baterai.", 14, INK, false);
+        aboutDesc.setPadding(0, dp(14), 0, 0);
+        aboutCard.addView(aboutDesc);
+        aboutCard.addView(aboutDivider());
+        aboutCard.addView(aboutHeading("Fitur"));
+        String[] aboutFeatures = {
+            "Karakter, tema, dan preset gaya status bar",
+            "Ikon notifikasi di bar",
+            "Dynamic island dan widget layar utama",
+            "Screen Pet yang hidup di layar",
+            "Impor stiker sendiri",
+            "Sembunyi otomatis saat game dan video",
+        };
+        for (String f : aboutFeatures) aboutCard.addView(aboutFeature(f));
+        aboutCard.addView(aboutDivider());
+        aboutCard.addView(aboutHeading("Privasi"));
+        TextView aboutPrivacy = label("Layanan Aksesibilitas hanya "
+                + "menggambar status bar; isi layar tidak dibaca. "
+                + "Notifikasi hanya diambil ikonnya, isinya tidak "
+                + "dibaca atau disimpan. Stickery tidak mengirim data.",
+                13, MUTED, false);
+        aboutPrivacy.setPadding(0, dp(4), 0, 0);
+        aboutCard.addView(aboutPrivacy);
+        aboutCard.addView(aboutDivider());
+        TextView aboutCredits = label("Font Baloo 2 — SIL Open Font "
+                + "License 1.1", 12, MUTED, false);
+        aboutCard.addView(aboutCredits);
         String crash = CrashLog.lastCrash(this);
         if (crash.length() > 0) {
             TextView crashLabel = label("Crash terakhir (screenshot ini "
@@ -2355,6 +2399,32 @@ public class MainActivity extends Activity {
         TextView t = label(s, 17, INK, true);
         t.setPadding(0, dp(22), 0, dp(8));
         return t;
+    }
+
+    private View aboutDivider() {
+        View v = new View(this);
+        v.setBackgroundColor(DIVIDER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        lp.topMargin = dp(14);
+        lp.bottomMargin = dp(12);
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    private TextView aboutHeading(String s) {
+        return label(s, 15, INK, true);
+    }
+
+    private LinearLayout aboutFeature(String s) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(5), 0, 0);
+        TextView dot = label("●", 8, PRIMARY, true);
+        dot.setPadding(0, dp(4), dp(10), 0);
+        row.addView(dot);
+        row.addView(label(s, 14, INK, false));
+        return row;
     }
 
     private LinearLayout card() {

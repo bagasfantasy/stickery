@@ -174,20 +174,19 @@ public class Prefs {
 
     public static int barHeightDelta(Context c) { return sp(c).getInt("barHeightDelta", 0); }
 
-    /** v4.7: ukuran v4.6 masih terasa kebesaran di perangkat pemilik.
-     *  Migrasi paksa SEKALI ke default lebih kecil, menimpa nilai lama
-     *  apa pun (termasuk yang pernah digeser slider), karena pemilik
-     *  meminta lebih kecil sekarang. Sesudah flag ini, slider bebas
-     *  diubah lagi dan tidak ditimpa. */
+    /** v4.7: default = ukuran pilihan pemilik di perangkatnya
+     *  (jam 12, notif 10, wifi/sinyal 10, karakter/baterai 76, gap 6).
+     *  Migrasi SEKALI ke nilai ini menimpa nilai lama apa pun;
+     *  sesudah flag ini, slider bebas diubah lagi dan tidak ditimpa. */
     static void ensureSizesV47(Context c) {
         android.content.SharedPreferences s = sp(c);
         if (s.getBoolean("sizesV47", false)) return;
         s.edit()
                 .putInt("notifIconSize", 10)
                 .putInt("wifiIconSize", 10)
-                .putInt("clockSize", 11)
-                .putInt("iconScale", 68)
-                .putInt("iconGap", 5)
+                .putInt("clockSize", 12)
+                .putInt("iconScale", 76)
+                .putInt("iconGap", 6)
                 .putBoolean("scaleV35", true)
                 .putBoolean("scaleV43", true)
                 .putBoolean("scaleV46", true)
@@ -229,7 +228,7 @@ public class Prefs {
             s.edit().putInt("iconScale", v).putBoolean("scaleV46", true).apply();
             return v;
         }
-        return s.getInt("iconScale", 68);
+        return s.getInt("iconScale", 76);
     } // persen
     public static int offsetX(Context c) { return sp(c).getInt("offsetX2", 0); }
     public static int offsetY(Context c) { return sp(c).getInt("offsetY2", 0); }
@@ -265,7 +264,7 @@ public class Prefs {
             s.edit().putInt("iconGap", v).putBoolean("gapV46", true).apply();
             return v;
         }
-        return s.getInt("iconGap", 5);
+        return s.getInt("iconGap", 6);
     }
 
     // --- Gaya pill & jam (diisi preset, bisa diubah manual) ---
@@ -289,11 +288,11 @@ public class Prefs {
         int v = sp(c).getInt("wifiIconSize", 10);
         return Math.max(7, Math.min(18, v));
     }
-    /** Ukuran jam efektif dp @bar28 (8..18, default 11 v4.7).
+    /** Ukuran jam efektif dp @bar28 (8..18, default 12 v4.7).
      *  Nilai ini langsung dipakai BarView tanpa faktor pengecil. */
     public static int clockSize(Context c) {
         ensureSizesV47(c);
-        int v = sp(c).getInt("clockSize", 11);
+        int v = sp(c).getInt("clockSize", 12);
         return Math.max(8, Math.min(18, v));
     }
     /** Preset terakhir yang diterapkan; -1 = belum pernah / manual. */
@@ -320,11 +319,11 @@ public class Prefs {
     }
     public static void resetCalibration(Context c) {
         sp(c).edit()
-                .putInt("barHeightDelta", 0).putInt("iconScale", 68)
+                .putInt("barHeightDelta", 0).putInt("iconScale", 76)
                 .putInt("offsetX2", 0).putInt("offsetY2", 0)
                 .putInt("marginLeft", 14).putInt("marginRight", 10)
                 .putInt("barOpacity", 100).putBoolean("opacityV45", true)
-                .putInt("clockSize", 11).putInt("iconGap", 5)
+                .putInt("clockSize", 12).putInt("iconGap", 6)
                 .putInt("notifIconSize", 10).putInt("wifiIconSize", 10)
                 .putBoolean("sizesV47", true).apply();
     }

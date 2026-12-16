@@ -192,7 +192,7 @@ public class BarView extends View {
             p.setTextAlign(Paint.Align.LEFT);
             p.setLetterSpacing(0f);
             // Ukuran jam efektif pilihan pengguna (dp @bar 28dp,
-            // default 11 v4.7); proporsional terhadap tinggi bar.
+            // default 12 v4.7); proporsional terhadap tinggi bar.
             p.setTextSize(h * Prefs.clockSize(c) / 28f);
             float baseline = h / 2f - (p.descent() + p.ascent()) / 2f;
             canvas.drawText(clock, marginLeft, baseline, p);
@@ -286,7 +286,7 @@ public class BarView extends View {
         p.setColor(Color.WHITE);
         p.setTypeface(Fonts.semibold(c));
         p.setTextAlign(Paint.Align.LEFT);
-        p.setTextSize(dp(14f * Prefs.clockSize(c) / 11f));
+        p.setTextSize(dp(14f * Prefs.clockSize(c) / 12f));
         canvas.drawText(clock, pad, pad + dp(15), p);
         float clockW = p.measureText(clock);
         p.setTypeface(Typeface.DEFAULT);

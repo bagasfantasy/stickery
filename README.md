@@ -484,3 +484,19 @@ Preview: preview/bar-sizes-v43.png.
   Ukuran wifi/sinyal (9–18), Ukuran karakter/baterai (70–120), tombol
   "Reset ukuran ke bawaan". Live di bar + pratinjau.
 - Preview: `preview/affordance-v46.png` (mockup PIL sebelum/sesudah).
+
+## v4.7 (versionCode 32) — default ukuran pilihan pemilik
+- Default bar: **jam 12, ikon notifikasi 10dp, wifi/sinyal 10dp,
+  karakter/baterai 76**, jarak ikon 6 — persis ukuran yang dipilih
+  pemilik di perangkatnya. Pengguna lama dimigrasi sekali ke nilai
+  ini (flag `sizesV47`); sesudah itu slider Tema > Ukuran bebas
+  diubah dan tidak ditimpa lagi.
+- Preview: `preview/bar-sizes-v47.png`.
+
+## v4.8 (versionCode 33) — Tentang profesional
+Halaman Tentang (Atur): logo Flat A, "Stickery: Stiker Baterai",
+Versi 4.8, oleh bgsfntsy, deskripsi satu kalimat, daftar fitur ringkas,
+catatan privasi (aksesibilitas hanya menggambar bar, notifikasi hanya
+ikon, isi tidak dibaca/disimpan, tidak mengirim data), kredit font
+Baloo 2 SIL OFL 1.1. Tanpa tautan kontak/GitHub palsu.
+Preview: preview/about-v48.png.

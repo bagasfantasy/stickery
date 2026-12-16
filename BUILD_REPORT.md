@@ -762,3 +762,29 @@ cc00474fab4db390a3a148a71bf07895c53574f2fe4eb57a28c875d296ac2131  release/custom
 - commercial-v31 3.792.646 B, personal-v31 4.815.141 B, apksigner v2+v3,
   dex inti lengkap, komersial scan pokemon/pikachu/gundam/ghibli/crypto
   NONE. Zip personal diperbarui.
+
+## v4.7 (versionCode 32)
+- Default ukuran = pilihan pemilik di perangkat ("Segini"): jam 12,
+  ikon notifikasi 10dp, wifi/sinyal 10dp, karakter/baterai 76,
+  jarak ikon 6. Migrasi sekali flag sizesV47 menimpa nilai lama apa
+  pun (termasuk hasil geser slider); sesudah itu slider Tema > Ukuran
+  bebas diubah. Jam kini nilai efektif langsung (faktor 0,89 v4.6
+  dihapus), slider jam 8-18, notif/wifi 7-18, karakter 55-120.
+  Preset semua gap 6 skala 76; reset ukuran/kalibrasi ke nilai ini.
+- Preview preview/bar-sizes-v47.png (strip 28dp zoom 3x, mockup PIL).
+- commercial-v32 3.792.646 B sha256 e5ac27be..., personal-v32
+  4.815.142 B sha256 33761d43..., zip your_files 4.745.910 B.
+  apksigner v2+v3, dex inti lengkap, sdk 26/target 34, komersial
+  scan aset+dex pokemon/pikachu/gundam/ghibli/crypto/bitcoin NONE.
+- Belum teruji di iQOO 15R.
+
+## v4.8 (versionCode 33)
+Tentang profesional: logo Flat A 64dp, nama, Versi 4.8 (+edisi
+personal), oleh bgsfntsy, deskripsi singkat, 6 fitur, privasi,
+kredit Baloo 2 OFL. Crash log tetap di bawahnya bila ada.
+APK apksigner v2+v3, dex inti lengkap, sdk 26/target 34:
+- commercial-v33 3.792.646 B sha256 9f7e5e9d...
+- personal-v33 4.815.141 B sha256 5099d580..., zip 4.746.652 B.
+Komersial scan pokemon/pikachu/gundam/ghibli/crypto/bitcoin NONE,
+0 aset personal. Preview preview/about-v48.png (mockup PIL).
+Belum teruji di iQOO 15R.

@@ -56,15 +56,15 @@ public class Presets {
     // versi komersial juga.
     public static final Preset[] ALL = {
         // Nilai Klasik = default lama persis (Prefs): tema Susu/Arang,
-        // opasitas 100 (v4.5, sama semua preset), jarak ikon 5, skala 68 (v4.7 lebih kecil)
+        // opasitas 100 (v4.5, sama semua preset), jarak ikon 6, skala 76 (v4.7 pilihan pemilik)
         // (v4.3 seragam semua preset), radius pill 38,
         // gradien halus, jam semibold, karakter hidup nyala.
         new Preset("Klasik", "Gaya bawaan lama, karakter nempel menyatu di pill baterai",
-                0, 1, 100, 5, 68, 38, 1, 1, true, 0),
+                0, 1, 100, 6, 76, 38, 1, 1, true, 0),
         new Preset("Pill Bersih", "Putih/hitam polos, pill ramping, tenang",
-                0, 1, 100, 5, 68, 50, 0, 0, false, 1),
+                0, 1, 100, 6, 76, 50, 0, 0, false, 1),
         new Preset("Material Pastel", "Gradien pastel, kapsul gemuk, persen di dalam kapsul",
-                4, 3, 100, 5, 68, 50, 2, 3, true, 2),
+                4, 3, 100, 6, 76, 50, 2, 3, true, 2),
     };
 
     /**
