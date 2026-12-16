@@ -344,7 +344,7 @@ public class I18n {
         put("Segera hadir: iklan sukarela atau beli sekali untuk membuka semua karakter & tema. Di versi ini belum ada pembayaran atau iklan.",
                 "Coming soon: optional ads or a one-time purchase to unlock all characters & themes. This version has no payments or ads yet.");
         put("Tentang", "About");
-        put("Versi 0.9.15", "Version 0.9.15");
+        put("Versi 0.9.16", "Version 0.9.16");
         put("oleh bgsfntsy", "by bgsfntsy");
         put("Status bar bertema dengan karakter stiker yang menyatu dengan baterai.",
                 "A themed status bar with a sticker character merged into the battery.");

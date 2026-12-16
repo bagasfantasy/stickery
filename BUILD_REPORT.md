@@ -955,3 +955,21 @@ Belum teruji iQOO.
   personal-v45 4.831.524 B sha256 473598b5...
   Komersial scan aset+dex pokemon/pikachu/gundam/ghibli/crypto/
   bitcoin/totoro NONE, 0 aset personal. ZIP dikirim.
+
+## v0.9.16 (versionCode 46)
+- Slider anti-geser tak sengaja saat scroll (tab Atur dll): drag
+  hanya aktif bila sentuhan mulai di dekat thumb (radius 32dp,
+  tap rel kosong tidak lagi melompatkan nilai) DAN gerakan jelas
+  mendatar melewati touch slop (dx > slop dan > 1,2x dy). Gerakan
+  tegak/dominan tegak tidak mengubah nilai dan dibiarkan direbut
+  ScrollView induk untuk scroll; induk baru dilarang merebut
+  sesudah niat mendatar terbukti. Nilai dihitung dari delta posisi
+  awal (tanpa lompatan), haptik tick + simpan + lepas tanda preset
+  + refresh pratinjau sama seperti sebelumnya; aksesibilitas/
+  keyboard tetap lewat OnSeekBarChangeListener.
+- APK apksigner v2+v3 OK, dex inti lengkap, sdk 26/target 34:
+  commercial-v46 3.809.029 B sha256 84a5c317...,
+  personal-v46 4.831.524 B sha256 2099df70...
+  Komersial scan aset+dex pokemon/pikachu/gundam/ghibli/crypto/
+  bitcoin/totoro NONE, 0 aset personal. ZIP dikirim.
+  Belum teruji di iQOO 15R.

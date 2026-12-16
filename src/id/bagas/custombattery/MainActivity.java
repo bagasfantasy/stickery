@@ -39,6 +39,7 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
@@ -1563,7 +1564,7 @@ public class MainActivity extends Activity {
         atLp.leftMargin = dp(14);
         aboutTitles.setLayoutParams(atLp);
         aboutTitles.addView(label("Stickery: Stiker Baterai", 19, INK, true));
-        TextView aboutVer = label("Versi 0.9.15",
+        TextView aboutVer = label("Versi 0.9.16",
                 13, PRIMARY, true);
         aboutVer.setPadding(0, dp(2), 0, 0);
         aboutTitles.addView(aboutVer);
@@ -1963,6 +1964,20 @@ public class MainActivity extends Activity {
     }
 
     // ============================================================ kontrol
+    private void applySliderUserChange(String prefKey, int v) {
+        Prefs.saveCalibration(this, prefKey, v);
+        // ubah manual: preset tidak lagi persis, lepas tandanya
+        if (!prefKey.startsWith("pet")
+                && !"clockSize".equals(prefKey)
+                && !"notifIconSize".equals(prefKey)
+                && !"wifiIconSize".equals(prefKey)
+                && Prefs.presetId(this) >= 0) {
+            Prefs.sp(this).edit().putInt("presetId", -1).apply();
+            buildPresets();
+        }
+        refreshPreviews();
+    }
+
     private View slider(String title, final String prefKey, final int min, final int max,
                         int value) {
         LinearLayout wrap = new LinearLayout(this);
@@ -1975,54 +1990,105 @@ public class MainActivity extends Activity {
         final TextView val = label(String.valueOf(value), 14, PRIMARY, true);
         row.addView(val);
         wrap.addView(row);
-        SeekBar bar = new SeekBar(this);
+        final SeekBar bar = new SeekBar(this);
         bar.setMax(max - min);
         bar.setProgress(Math.max(0, Math.min(max - min, value - min)));
         bar.setMinHeight(dp(48));
-        // Geser slider tidak boleh direbut ScrollView induk di tengah
-        // jalan (thumb terasa berhenti/mentok sebelum ujung).
+        // Anti-geser tak sengaja saat scroll halaman (mis. tab Atur):
+        // sentuhan HANYA jadi drag slider bila (1) dimulai di dekat
+        // thumb (radius 32dp, bukan di rel kosong — tap rel tidak lagi
+        // melompatkan nilai) DAN (2) gerakannya jelas mendatar melewati
+        // ambang niat. Gerakan tegak/dominan tegak tidak pernah mengubah
+        // nilai dan dibiarkan direbut ScrollView induk untuk scroll.
+        // Baru sesudah niat mendatar terbukti, induk dilarang merebut
+        // sentuhan supaya drag tidak berhenti di tengah jalan.
         bar.setOnTouchListener(new View.OnTouchListener() {
+            private float startX, startY;
+            private int startProgress;
+            private boolean onThumb, dragging, yielded;
+            private long lastTick = 0;
+            private int lastProgress = -1;
+
             @Override public boolean onTouch(View v, MotionEvent e) {
                 int a = e.getActionMasked();
-                if (a == MotionEvent.ACTION_DOWN
-                        || a == MotionEvent.ACTION_MOVE) {
-                    if (v.getParent() != null)
-                        v.getParent().requestDisallowInterceptTouchEvent(true);
-                } else if (a == MotionEvent.ACTION_UP
-                        || a == MotionEvent.ACTION_CANCEL) {
+                if (a == MotionEvent.ACTION_DOWN) {
+                    startX = e.getX();
+                    startY = e.getY();
+                    startProgress = bar.getProgress();
+                    dragging = false;
+                    yielded = false;
+                    int track = Math.max(1, bar.getWidth()
+                            - bar.getPaddingLeft() - bar.getPaddingRight());
+                    float thumbX = bar.getPaddingLeft()
+                            + track * (bar.getMax() == 0 ? 0f
+                                    : startProgress / (float) bar.getMax());
+                    onThumb = Math.abs(e.getX() - thumbX) <= dp(32);
+                    // Jangan larang induk merebut dulu: scroll tegak yang
+                    // kebetulan mulai di atas slider harus tetap scroll.
                     if (v.getParent() != null)
                         v.getParent().requestDisallowInterceptTouchEvent(false);
+                    return true; // cegah SeekBar bawaan melompat ke titik sentuh
                 }
-                return false; // SeekBar tetap menangani sentuhannya sendiri
+                if (a == MotionEvent.ACTION_MOVE) {
+                    float dx = e.getX() - startX;
+                    float dy = e.getY() - startY;
+                    if (!dragging && !yielded) {
+                        int slop = ViewConfiguration.get(MainActivity.this)
+                                .getScaledTouchSlop();
+                        if (Math.abs(dy) > slop
+                                && Math.abs(dy) >= Math.abs(dx)) {
+                            yielded = true; // niat scroll tegak
+                            return false;
+                        }
+                        if (onThumb && Math.abs(dx) > slop
+                                && Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                            dragging = true;
+                            if (v.getParent() != null)
+                                v.getParent()
+                                        .requestDisallowInterceptTouchEvent(true);
+                        } else {
+                            return true; // masih menunggu niat, nilai diam
+                        }
+                    }
+                    if (dragging) {
+                        int track = Math.max(1, bar.getWidth()
+                                - bar.getPaddingLeft() - bar.getPaddingRight());
+                        int next = startProgress + Math.round(
+                                dx / track * bar.getMax());
+                        next = Math.max(0, Math.min(bar.getMax(), next));
+                        if (next != bar.getProgress()) {
+                            bar.setProgress(next);
+                            long now = System.currentTimeMillis();
+                            if (next != lastProgress && now - lastTick >= 70) {
+                                bar.performHapticFeedback(
+                                        HapticFeedbackConstants.CLOCK_TICK);
+                                lastTick = now;
+                                lastProgress = next;
+                            }
+                            applySliderUserChange(prefKey, min + next);
+                        }
+                    }
+                    return true;
+                }
+                if (a == MotionEvent.ACTION_UP
+                        || a == MotionEvent.ACTION_CANCEL) {
+                    dragging = false;
+                    yielded = false;
+                    onThumb = false;
+                    if (v.getParent() != null)
+                        v.getParent().requestDisallowInterceptTouchEvent(false);
+                    return true;
+                }
+                return true;
             }
         });
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            private long lastTick = 0;
-            private int lastProgress = -1;
             @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
-                int v = min + progress;
-                val.setText(String.valueOf(v));
-                if (fromUser) {
-                    long now = System.currentTimeMillis();
-                    if (progress != lastProgress && now - lastTick >= 70) {
-                        s.performHapticFeedback(
-                                HapticFeedbackConstants.CLOCK_TICK);
-                        lastTick = now;
-                        lastProgress = progress;
-                    }
-                    Prefs.saveCalibration(MainActivity.this, prefKey, v);
-                    // ubah manual: preset tidak lagi persis, lepas tandanya
-                    if (!prefKey.startsWith("pet")
-                            && !"clockSize".equals(prefKey)
-                            && !"notifIconSize".equals(prefKey)
-                            && !"wifiIconSize".equals(prefKey)
-                            && Prefs.presetId(MainActivity.this) >= 0) {
-                        Prefs.sp(MainActivity.this).edit()
-                                .putInt("presetId", -1).apply();
-                        buildPresets();
-                    }
-                    refreshPreviews();
-                }
+                val.setText(String.valueOf(min + progress));
+                // Sentuh ditangani listener di atas (fromUser=false saat
+                // setProgress programatis); jalur ini untuk aksesibilitas/
+                // keyboard yang mengubah nilai tanpa sentuh.
+                if (fromUser) applySliderUserChange(prefKey, min + progress);
             }
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { }

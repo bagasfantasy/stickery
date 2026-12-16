@@ -62,11 +62,11 @@ build_flavor() {
   echo "OK $out"
 }
 
-build_flavor commercial "$PWD/release/custom-battery-commercial-v45.apk"
-build_flavor personal   "$PWD/release/custom-battery-personal-v45.apk"
+build_flavor commercial "$PWD/release/custom-battery-commercial-v46.apk"
+build_flavor personal   "$PWD/release/custom-battery-personal-v46.apk"
 
 echo "=== verify ==="
-for apk in release/custom-battery-commercial-v45.apk release/custom-battery-personal-v45.apk; do
+for apk in release/custom-battery-commercial-v46.apk release/custom-battery-personal-v46.apk; do
   # verifikasi class inti benar-benar ada di dex (anti class hilang)
   "$BT/dexdump" -f "$apk" > /dev/null 2>&1 || true
   unzip -p "$apk" classes.dex > "$BUILD/check.dex"
